@@ -123,15 +123,6 @@ export default function Navbar() {
 
                             {user ? (
                                 <>
-                                    {/* Analytics - Vendor Only */}
-                                    {isVendor && (
-                                        <div className="hidden md:block">
-                                            <Link href="/analytics" className={`flex items-center gap-2 px-3 py-2 font-medium hover:text-blue-600 transition-colors ${isDarkNav ? 'text-zinc-200' : 'text-zinc-700'}`} title="Analytics">
-                                                <span>📊 Analytics</span>
-                                            </Link>
-                                        </div>
-                                    )}
-
                                     {/* Wallet */}
                                     <div className="block">
                                         <Link href="/wallet" className="flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 bg-amber-400 text-white rounded-lg hover:bg-amber-500 transition-colors decoration-0 shadow-sm" title="Wallet">

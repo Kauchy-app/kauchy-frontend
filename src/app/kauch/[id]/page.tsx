@@ -4,7 +4,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { useAuthGate } from '@/context/AuthGateContext';
-import { Heart, MessageCircle, Share2, MoreHorizontal, ShoppingBag, ArrowLeft, Users, Send, Mic, X, Trash2 } from 'lucide-react';
+import { Heart, MessageCircle, Share2, MoreHorizontal, ShoppingBag, ArrowLeft, Users, Send, X, Trash2 } from 'lucide-react';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Pagination } from 'swiper/modules';
 import 'swiper/css';
@@ -555,16 +555,6 @@ export default function KauchProfile() {
                 // Video keeps a fixed frame; a single image shows at its natural
                 // aspect (no crop, no letterbox); a carousel uses object-contain in
                 // a frame so every slide is the same height and nothing is cropped.
-                if (post.media_type === 'audio') {
-                  return (
-                    <div className="w-full p-5 bg-zinc-50 dark:bg-zinc-800/60 flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center shrink-0">
-                        <Mic size={22} className="text-white" />
-                      </div>
-                      <audio src={images[0]} controls className="flex-1 min-w-0" />
-                    </div>
-                  );
-                }
                 if (post.media_type === 'video') {
                   return (
                     <div className="w-full aspect-square sm:aspect-[4/5] bg-zinc-100 dark:bg-zinc-800 relative overflow-hidden">

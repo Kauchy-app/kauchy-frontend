@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect, useRef, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Play, Heart, MessageCircle, Share2, UserCircle, ShoppingBag, Bookmark, ChevronUp, X, Mic } from 'lucide-react';
+import { Play, Heart, MessageCircle, Share2, UserCircle, ShoppingBag, Bookmark, ChevronUp, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { useAuthGate } from '@/context/AuthGateContext';
@@ -121,7 +121,9 @@ function FeedContent() {
             if (!res.ok) throw new Error('Failed to load feed');
 
             const data = await res.json();
-            const posts: any[] = Array.isArray(data) ? data : [];
+            // Voice-note posts are no longer supported in the visual feed.
+            const posts: any[] = (Array.isArray(data) ? data : [])
+                .filter((p: any) => p.media_type !== 'audio');
 
             // Map the Kauch post shape into the feed item the UI renders.
             const mapped = posts.map((p) => ({
@@ -712,21 +714,6 @@ function ContentFeedView({ content, isActive }: { content: any, isActive: boolea
                 .catch(e => console.log(e));
         }
     };
-
-    if (content.media_type === 'audio') {
-        // Voice-note post: a centered audio card on the dark feed background.
-        return (
-            <div className="w-full h-full flex items-center justify-center p-6 md:w-[440px] md:h-auto">
-                <div className="w-full max-w-md bg-white/10 backdrop-blur-md rounded-2xl p-8 flex flex-col items-center gap-5 border border-white/10">
-                    <div className="w-24 h-24 rounded-full bg-blue-600 flex items-center justify-center shadow-md">
-                        <Mic size={44} className="text-white" />
-                    </div>
-                    <p className="text-white/80 text-sm font-semibold uppercase tracking-wide">Voice note</p>
-                    <audio src={mediaSrc} controls className="w-full" />
-                </div>
-            </div>
-        );
-    }
 
     if (!isVideo) {
         // Image post: may hold one or many images. Fall back to the single

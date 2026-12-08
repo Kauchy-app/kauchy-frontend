@@ -76,7 +76,7 @@ export default function RequestsPage() {
                     <motion.span className="hidden sm:block absolute right-8 top-6 w-12 h-12 rounded-xl bg-amber-300" animate={{ rotate: [0, 8, 0], y: [0, -6, 0] }} transition={{ duration: 5, repeat: Infinity }} />
                     <motion.span className="hidden sm:block absolute right-24 bottom-6 w-7 h-7 rounded-lg bg-amber-300/80" animate={{ rotate: [0, -10, 0], y: [0, 6, 0] }} transition={{ duration: 6, repeat: Infinity }} />
                     <h1 className="text-3xl sm:text-4xl font-extrabold max-w-md">Requests board</h1>
-                    <p className="text-white/80 mt-2 max-w-md">Can’t find it in the market? Post what you need and vendors on campus will respond.</p>
+                    <p className="text-white/80 mt-2 max-w-md">Can’t find it in the market? Post what you need and vendors will respond.</p>
                     <button
                         onClick={() => { if (requireAuth('post a request')) setIsCreateModalOpen(true); }}
                         className="mt-5 inline-flex items-center gap-2 h-11 px-5 rounded-full bg-amber-300 text-[#14112b] font-bold hover:bg-white transition-colors"

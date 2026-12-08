@@ -64,7 +64,7 @@ export default function WaitlistPage() {
         </motion.div>
 
         <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.6, ease: [0.16, 1, 0.3, 1] }} className="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 leading-[1.05]">
-          Your campus market,<br className="hidden md:block" />{' '}
+          Your market,<br className="hidden md:block" />{' '}
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-blue-300 to-amber-300">all in one place</span>
         </motion.h1>
 

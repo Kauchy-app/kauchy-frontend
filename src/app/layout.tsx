@@ -1,13 +1,14 @@
 import { Providers } from './providers';
 import { ToastProvider } from '@/context/ToastContext';
 import PageLayout from '@/components/PageLayout';
-import { Inter, Bricolage_Grotesque } from 'next/font/google';
+import localFont from 'next/font/local';
 import { Analytics } from "@vercel/analytics/next";
 
 import "./globals.css";
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
-const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-bricolage', display: 'swap', weight: ['500', '600', '700', '800'] });
+// Fonts are bundled in src/fonts so the build never needs to reach Google Fonts.
+const inter = localFont({ src: '../fonts/inter-latin-wght-normal.woff2', variable: '--font-inter', display: 'swap', weight: '100 900' });
+const display = localFont({ src: '../fonts/bricolage-grotesque-latin-wght-normal.woff2', variable: '--font-bricolage', display: 'swap', weight: '200 800' });
 
 import type { Metadata } from 'next';
 
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
     template: "%s | Kauchy"
   },
   description: "Your business deserves more than 'DM to order.' Welcome to Kauchy. Scroll the feed, chat with friends, and trade securely.",
-  keywords: ["student marketplace", "campus buy and sell", "kauchy", "student commerce", "buy locally on campus"],
+  keywords: ["kauchy", "online marketplace", "buy and sell", "social commerce", "shop from local vendors", "student marketplace", "campus buy and sell"],
   openGraph: {
     title: "Kauchy",
     description: "Your business deserves more than 'DM to order.' Welcome to Kauchy. Scroll the feed, chat with friends, and trade securely.",

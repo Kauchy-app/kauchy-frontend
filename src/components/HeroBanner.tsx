@@ -10,9 +10,9 @@ import { ArrowRight, ShieldCheck, QrCode, ListTodo, Store } from 'lucide-react';
  */
 const slides = [
     {
-        tag: 'Your campus market',
-        title: ['Buy from students', 'who sell on your campus'],
-        body: 'Browse what vendors at your school are selling, then chat with them before you buy.',
+        tag: 'Your local market',
+        title: ['Buy from vendors', 'around you'],
+        body: 'Browse what vendors near you are selling, then chat with them before you buy.',
         cta: { label: 'Start browsing', href: '#products' },
         icon: Store,
     },
@@ -26,7 +26,7 @@ const slides = [
     {
         tag: 'Can’t find it?',
         title: ['Post a request.', 'Let vendors come to you.'],
-        body: 'Describe what you need and vendors on your campus can respond with an offer.',
+        body: 'Describe what you need and vendors can respond with an offer.',
         cta: { label: 'Make a request', href: '/requests' },
         icon: ListTodo,
     },

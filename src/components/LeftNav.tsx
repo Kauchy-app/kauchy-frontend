@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { User, LogIn, UserPlus, ShoppingCart, Wallet, Bell } from 'lucide-react';
+import { User, LogIn, UserPlus, ShoppingCart, Wallet, Bell, Command } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useUserData } from '../context/UserDataContext';
 import { useNotifications } from '../context/NotificationContext';
@@ -49,19 +49,31 @@ export default function LeftNav() {
     ];
 
     const row = 'relative flex items-center gap-4 rounded-2xl h-12 px-3 transition-colors';
-    const label = 'whitespace-nowrap text-sm font-semibold opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200';
+    const label = 'whitespace-nowrap text-sm font-semibold opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 xl:opacity-100 xl:translate-x-0 transition-all duration-200';
 
     const meActive = ['/account', '/profile', '/orders', '/wallet', '/bookmarks', '/inventory'].some(p => isActive(pathname, p));
 
     return (
-        <aside className={`group hidden md:flex fixed top-0 left-0 h-screen w-[72px] hover:w-[244px] z-[100] flex-col py-4 overflow-hidden bg-white/85 dark:bg-[#0b0a14]/90 backdrop-blur-xl border-r border-black/5 dark:border-white/10 transition-[width,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:shadow-legacy-modal ${immersive ? 'dark' : ''}`}>
+        <aside className={`group hidden md:flex fixed top-0 left-0 h-screen w-[72px] hover:w-[244px] xl:w-[244px] z-[100] flex-col py-4 overflow-hidden bg-white/85 dark:bg-[#0b0a14]/90 backdrop-blur-xl border-r border-black/5 dark:border-white/10 transition-[width,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:shadow-legacy-modal xl:hover:shadow-none ${immersive ? 'dark' : ''}`}>
             <Link href="/" className="flex items-center h-12 px-4 mb-6 shrink-0" aria-label="Kauchy home">
-                <img src="/logo.png" alt="Kauchy" className="h-9 w-9 object-contain rounded-lg dark:bg-white dark:p-0.5 group-hover:hidden" />
-                <div className="hidden group-hover:flex w-[144px] h-12 overflow-hidden items-center">
+                <img src="/logo.png" alt="Kauchy" className="h-9 w-9 object-contain rounded-lg dark:bg-white dark:p-0.5 group-hover:hidden xl:hidden" />
+                <div className="hidden group-hover:flex xl:flex w-[144px] h-12 overflow-hidden items-center">
                     <img src="/lightmodelogo.png" alt="Kauchy" className="h-[140px] w-auto object-cover object-[30%_40%] max-w-none dark:hidden" />
                     <img src="/darkmodelogo.png" alt="Kauchy" className="h-[140px] w-auto object-cover object-[30%_40%] max-w-none hidden dark:block" />
                 </div>
             </Link>
+
+            <div className="px-3 mb-3 shrink-0">
+                <button
+                    onClick={() => window.dispatchEvent(new Event('open-quick-jump'))}
+                    title="Quick jump (Ctrl/⌘ K)"
+                    className="relative w-full flex items-center gap-4 rounded-2xl h-11 px-3 bg-black/[0.04] dark:bg-white/[0.06] text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors"
+                >
+                    <Command size={20} className="shrink-0" />
+                    <span className={`${label} flex-1 text-left font-medium`}>Jump to…</span>
+                    <kbd className={`${label} text-[10px] font-bold border border-black/10 dark:border-white/15 rounded-md px-1.5 py-0.5`}>Ctrl K</kbd>
+                </button>
+            </div>
 
             <div className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-hide">
                 <nav className="flex flex-col gap-1 px-3" aria-label="Primary">

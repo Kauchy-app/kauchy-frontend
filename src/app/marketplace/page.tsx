@@ -106,6 +106,7 @@ export default function Home(): JSX.Element {
   const paginate = (pageNumber: number) => setCurrentPage(pageNumber);
 
   return (
+    <>
     <div className="w-full max-w-[1500px] mx-auto px-2.5 py-5 sm:px-6 sm:py-8 overflow-x-hidden">
       <HeroBanner />
 
@@ -136,7 +137,7 @@ export default function Home(): JSX.Element {
               <h2 className="text-2xl font-extrabold text-zinc-900 dark:text-white flex items-center gap-2">
                 <Sparkles size={22} className="text-amber-500" /> Spotlight
               </h2>
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">Fresh picks from campus vendors</p>
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">Fresh picks from vendors</p>
             </div>
             <a href="#products" className="text-sm font-semibold text-blue-700 dark:text-blue-300 hover:underline">See all</a>
           </div>
@@ -226,8 +227,8 @@ export default function Home(): JSX.Element {
           </nav>
         )}
       </section>
-
-      <Footer />
     </div>
+    <Footer />
+    </>
   );
 }

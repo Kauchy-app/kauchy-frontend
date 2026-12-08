@@ -53,3 +53,28 @@ animations and shadows silently did nothing. They now live in `src/app/globals.c
   transaction in the browser, the same as before. Connect it once a withdrawal endpoint exists.
 - **Waitlist.** The "2,000+ students already joined" line was removed because it was
   hard-coded. Add it back if you have a real number.
+
+## Navigation pass
+
+- **Back button + page title** on mobile inner pages (Cart, Wallet, Orders, Notifications, Saved, Edit profile, Inventory, Requests, Storefront, Kauch). Goes back in history, or to the parent tab if opened directly. Map lives in `src/lib/nav.ts` (`INNER_PAGES`).
+- **Unread badges on tabs**: Messages shows unread message notifications; Me shows the other unread notifications.
+- **Tap the active tab to jump to the top** of the page.
+- **Desktop sidebar stays expanded with labels** on wide screens (xl, 1280px+); collapses to icons with hover-expand below that.
+- **Quick jump** (`src/components/QuickJump.tsx`): Ctrl/⌘ K or `/` opens a menu to jump to any page or search the market. Also a "Jump to…" button in the sidebar.
+- **First-visit welcome guide** (`src/components/WelcomeGuide.tsx`): 3 short slides, shown once (localStorage `kauchy_welcome_seen`).
+- **Feed swipe hint**: "Swipe up for more" shows until the user swipes once (localStorage `kauchy_swiped`).
+
+## Footer
+
+- Rebuilt `src/components/Footer.tsx`: removed the old "Upstart" branding and the dead `#` links.
+- Request call-to-action band, logo and tagline, and three link columns that use real app routes (Explore, Your account, Sell on Kauchy). Also a "Back to top" button and the current year.
+- Terms, Privacy, social links and the contact email are set at the top of the file (`LEGAL_LINKS`, `SOCIAL_LINKS`, `CONTACT_EMAIL`). Any entry left empty is hidden, so no dead links show.
+- On the marketplace it now spans the full width (it was inside the padded content wrapper).
+
+## Wording: not campus-only
+
+Kauchy is for anyone, not only students on campus, so the copy was rewritten across the footer, hero banner, welcome guide, sign-up, requests, search, marketplace, inventory, waitlist, the login prompt and the SEO keywords. The optional University field in sign-up and the institute label on product cards are unchanged, because they come from backend data.
+
+## Fonts are bundled
+
+Inter and Bricolage Grotesque are now loaded with `next/font/local` from `src/fonts/` (SIL OFL licences included). The build no longer downloads anything from Google Fonts, so it works offline or on a flaky network.

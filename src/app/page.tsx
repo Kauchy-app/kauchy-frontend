@@ -256,7 +256,14 @@ function FeedContent() {
         }
     }, [requireAuth, showToast]);
 
+    // First-visit hint that the feed scrolls vertically; hidden after the first swipe.
+    const [showSwipeHint, setShowSwipeHint] = useState(false);
+    useEffect(() => {
+        try { if (!localStorage.getItem('kauchy_swiped')) setShowSwipeHint(true); } catch { /* ignore */ }
+    }, []);
+
     const handleSlideChange = (swiper: SwiperType) => {
+        if (showSwipeHint) { setShowSwipeHint(false); try { localStorage.setItem('kauchy_swiped', '1'); } catch { /* ignore */ } }
         setActiveItemIndex(swiper.activeIndex);
         setCtxMenu(null);
         // Remember position so returning to the feed lands on the same post.
@@ -597,6 +604,22 @@ function FeedContent() {
                     );
                 })}
             </Swiper>
+
+            {/* Swipe-up hint (first visit only) */}
+            <AnimatePresence>
+                {showSwipeHint && feedItems.length > 1 && (
+                    <motion.div
+                        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ delay: 1.2 }}
+                        className="pointer-events-none absolute inset-x-0 top-[38%] z-40 flex flex-col items-center text-white"
+                    >
+                        <motion.div animate={{ y: [12, -12, 12] }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+                            className="w-14 h-14 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center">
+                            <ChevronUp size={30} />
+                        </motion.div>
+                        <span className="mt-3 px-3 py-1.5 rounded-full bg-black/50 backdrop-blur-md text-sm font-semibold">Swipe up for more</span>
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
             {/* Sidebar Overlay */}
             <div

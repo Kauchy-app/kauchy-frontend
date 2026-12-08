@@ -2,16 +2,16 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { useTheme } from 'next-themes';
-import { Home, Store, MessageSquare, PlusSquare, Search, User, ShoppingCart, Bell, Wallet } from 'lucide-react';
+import { Home, Store, MessageSquare, PlusSquare, Search, User, ShoppingCart, Bell, Wallet, ChevronLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useUserData } from '../context/UserDataContext';
 import { useNotifications } from '../context/NotificationContext';
 import { formatNaira } from '@/utils/formatCurrency';
 import { Badge, spring } from './ui/motion';
-import { getRole, isActive } from '@/lib/nav';
+import { getRole, isActive, innerPage } from '@/lib/nav';
 
 /**
  * Mobile navigation: a slim glass top bar (brand, wallet, alerts, cart) and a
@@ -25,7 +25,17 @@ export default function Navbar() {
     useEffect(() => setMounted(true), []);
 
     const { walletBalance, cartCount, profileAvatar } = useUserData();
-    const { unreadCount } = useNotifications();
+    const { unreadCount, notifications } = useNotifications();
+    const router = useRouter();
+    const inner = innerPage(pathname);
+    // Unread chat alerts badge the Messages tab; everything else badges Me.
+    const unreadMessages = notifications.filter(n => !n.is_read && n.notification_type === 'message').length;
+    const otherUnread = Math.max(0, unreadCount - unreadMessages);
+
+    const goBack = () => {
+        if (typeof window !== 'undefined' && window.history.length > 1) router.back();
+        else router.push(inner?.parent || '/');
+    };
     const isVendor = getRole(user) === 'vendor';
 
     // The home feed is always dark; elsewhere follow the theme.
@@ -39,12 +49,22 @@ export default function Navbar() {
         : { href: '/search', label: 'Search', icon: Search };
 
     const tabs = [
-        { href: '/', label: 'Feed', icon: Home },
-        { href: '/marketplace', label: 'Market', icon: Store },
-        centre,
-        { href: '/chat', label: 'Messages', icon: MessageSquare },
-        { href: user ? '/account' : '/signup', label: 'Me', icon: User },
+        { href: '/', label: 'Feed', icon: Home, badge: 0 },
+        { href: '/marketplace', label: 'Market', icon: Store, badge: 0 },
+        { ...centre, badge: 0 },
+        { href: '/chat', label: 'Messages', icon: MessageSquare, badge: unreadMessages },
+        { href: user ? '/account' : '/signup', label: 'Me', icon: User, badge: otherUnread },
     ];
+
+    // Tapping the tab you're already on scrolls back to the top.
+    const onTabClick = (active: boolean) => (e: React.MouseEvent) => {
+        if (!active) return;
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        document.querySelectorAll('main, main *').forEach(el => {
+            if (el instanceof HTMLElement && el.scrollTop > 0 && getComputedStyle(el).overflowY.match(/auto|scroll/)) el.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    };
 
     const meActive = ['/account', '/profile', '/orders', '/wallet', '/bookmarks', '/inventory', '/notifications', '/cart'].some(p => isActive(pathname, p));
 
@@ -58,13 +78,24 @@ export default function Navbar() {
                         immersive ? 'bg-gradient-to-b from-black/80 to-black/40 backdrop-blur-md border-white/5' : 'glass border-black/5 dark:border-white/10'
                     }`}
                 >
-                    <Link href="/" className="w-[128px] h-[44px] overflow-hidden flex items-center" aria-label="Kauchy home">
-                        <img
-                            src={dark ? '/darkmodelogo.png' : '/lightmodelogo.png'}
-                            alt="Kauchy"
-                            className="h-[124px] w-auto object-cover object-[30%_40%] max-w-none"
-                        />
-                    </Link>
+                    {inner ? (
+                        <div className="flex items-center gap-1 min-w-0">
+                            <motion.button whileTap={{ scale: 0.9 }} onClick={goBack} className={`${iconBtn} -ml-2 shrink-0`} aria-label="Go back">
+                                <ChevronLeft size={24} />
+                            </motion.button>
+                            <motion.h1 key={inner.title} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} className={`text-lg font-extrabold truncate ${dark ? 'text-white' : 'text-zinc-900'}`}>
+                                {inner.title}
+                            </motion.h1>
+                        </div>
+                    ) : (
+                        <Link href="/" className="w-[128px] h-[44px] overflow-hidden flex items-center" aria-label="Kauchy home">
+                            <img
+                                src={dark ? '/darkmodelogo.png' : '/lightmodelogo.png'}
+                                alt="Kauchy"
+                                className="h-[124px] w-auto object-cover object-[30%_40%] max-w-none"
+                            />
+                        </Link>
+                    )}
 
                     {user ? (
                         <div className="flex items-center gap-1">
@@ -128,6 +159,8 @@ export default function Navbar() {
                             <Link
                                 key={t.label}
                                 href={t.href}
+                                onClick={onTabClick(active)}
+                                aria-current={active ? 'page' : undefined}
                                 className={`relative flex flex-col items-center justify-center gap-0.5 transition-colors ${
                                     active ? (dark ? 'text-white' : 'text-blue-700') : dark ? 'text-zinc-400' : 'text-zinc-500'
                                 }`}
@@ -147,6 +180,7 @@ export default function Navbar() {
                                     ) : (
                                         <Icon size={22} strokeWidth={active ? 2.4 : 2} />
                                     )}
+                                    <Badge count={t.badge} className={dark ? 'ring-black' : ''} />
                                 </span>
                                 <span className="relative text-[10px] font-semibold">{t.label}</span>
                             </Link>

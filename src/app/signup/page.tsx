@@ -207,7 +207,7 @@ export default function SignupPage() {
                         <div className="mb-8" aria-label="Sign-up progress">
                             <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-2">
                                 <span>Step {Math.max(1, SIGNUP_STEPS.indexOf(step) + 1)} of {SIGNUP_STEPS.length}</span>
-                                <span>{['Email', 'Verify', 'About you', 'Campus', 'Password'][Math.max(0, SIGNUP_STEPS.indexOf(step))]}</span>
+                                <span>{['Email', 'Verify', 'About you', 'Details', 'Password'][Math.max(0, SIGNUP_STEPS.indexOf(step))]}</span>
                             </div>
                             <div className="h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
                                 <motion.div className="h-full rounded-full bg-gradient-to-r from-blue-700 via-blue-500 to-amber-300" animate={{ width: `${((SIGNUP_STEPS.indexOf(step) + 1) / SIGNUP_STEPS.length) * 100}%` }} transition={{ type: 'spring', stiffness: 200, damping: 30 }} />
@@ -217,7 +217,7 @@ export default function SignupPage() {
 
                     <div className="mb-8">
                         <h1 className="text-[2.2rem] leading-[1.1] font-extrabold tracking-tight text-zinc-900 dark:text-white mb-3">
-                            {step === 1 ? "Your business deserves more than \"DM to order.\" 👀" : step === 1.5 ? "Verify your email" : step === 2 ? "Who are you?" : step === 3 ? "Your campus" : step === 5 ? "Welcome Back" : "Secure account"}
+                            {step === 1 ? "Your business deserves more than \"DM to order.\" 👀" : step === 1.5 ? "Verify your email" : step === 2 ? "Who are you?" : step === 3 ? "A bit more about you" : step === 5 ? "Welcome Back" : "Secure account"}
                         </h1>
                         <p className="text-base text-zinc-500 dark:text-zinc-400 font-medium">
                             {step === 1 ? "Welcome to Kauchy. Scroll the feed, chat with friends, and trade securely." : step === 1.5 ? "We sent a 6-digit code to your email." : step === 4 ? "Almost there, set a strong password." : step === 5 ? "Enter your password to sign in." : "Tell us a bit more about yourself."}
@@ -360,7 +360,7 @@ export default function SignupPage() {
                                     <label className={labelClass}>What brings you here?</label>
                                     <div className="grid grid-cols-2 gap-3" role="radiogroup">
                                         {[
-                                            { v: 'buyer', title: 'I’m buying', sub: 'Shop from campus vendors', icon: ShoppingBag },
+                                            { v: 'buyer', title: 'I’m buying', sub: 'Shop from vendors near you', icon: ShoppingBag },
                                             { v: 'vendor', title: 'I’m selling', sub: 'List products and post Kauchs', icon: Store },
                                         ].map(o => {
                                             const on = formData.role === o.v;
@@ -543,10 +543,10 @@ export default function SignupPage() {
                     {/* Subtle gradient overlay to ensure text/UI pop and add richness */}
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0a0045]/85 via-[#1a00ac]/20 to-transparent pointer-events-none" />
                     <div className="absolute left-8 right-8 bottom-10 text-white">
-                        <h2 className="text-4xl font-extrabold leading-tight max-w-md">Your campus market, <span className="text-amber-300">in your pocket.</span></h2>
+                        <h2 className="text-4xl font-extrabold leading-tight max-w-md">Your market, <span className="text-amber-300">in your pocket.</span></h2>
                         <div className="mt-6 flex flex-col gap-3 max-w-sm">
                             {[
-                                { icon: Zap, t: 'Scroll Kauchs from vendors on your campus' },
+                                { icon: Zap, t: 'Scroll Kauchs from vendors near you' },
                                 { icon: MessageCircle, t: 'Chat with sellers without sharing your number' },
                                 { icon: ShieldCheck, t: 'Pay from your wallet, confirm handover with a QR' },
                             ].map((f, i) => (

@@ -76,7 +76,7 @@ export default function BookmarksPage() {
                 <div className="flex items-center gap-3 mb-8">
                     <button
                         onClick={() => router.back()}
-                        className="p-2 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 transition-colors"
+                        className="hidden md:flex p-2 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 transition-colors"
                     >
                         <ArrowLeft size={20} />
                     </button>

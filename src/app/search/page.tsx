@@ -180,7 +180,7 @@ function SearchContent() {
                         </div>
                     ) : (
                         <div>
-                            <EmptyState icon={<Search size={28} />} title="Find anything on campus" body="Search products, Kauchs and vendors. Try one of these:" />
+                            <EmptyState icon={<Search size={28} />} title="Find anything on Kauchy" body="Search products, Kauchs and vendors. Try one of these:" />
                             <div className="flex flex-wrap justify-center gap-2 -mt-8">
                                 {['Textbooks', 'Phones', 'Sneakers', 'Food', 'Hair', 'Laptops'].map(t => (
                                     <button key={t} onClick={() => setQuery(t)} className="h-9 px-4 rounded-full bg-white dark:bg-white/5 border border-black/5 dark:border-white/10 text-sm font-semibold text-zinc-700 dark:text-zinc-200 hover:border-blue-500 hover:text-blue-700 transition-colors">{t}</button>

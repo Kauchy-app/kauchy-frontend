@@ -77,7 +77,7 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
                             </>
                             <h2 className="text-2xl font-extrabold text-zinc-900 dark:text-white">Join Kauchy</h2>
                             <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed max-w-[300px]">
-                                Create a free account or log in{reason ? ` to ${reason}` : ''} and unlock the full campus marketplace.
+                                Create a free account or log in{reason ? ` to ${reason}` : ''} and unlock the full marketplace.
                             </p>
                         </div>
 

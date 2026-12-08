@@ -284,7 +284,7 @@ export default function InventoryPage() {
                     <EmptyState
                         icon={<Boxes size={28} />}
                         title="No products yet"
-                        body="Add your first product so students can find it in the market and in your Kauchs."
+                        body="Add your first product so buyers can find it in the market and in your Kauchs."
                         action={<button onClick={() => setIsAddProductOpen(true)} className="h-11 px-5 rounded-full brand-gradient text-white text-sm font-bold shadow-glow">Add your first product</button>}
                     />
                 </div>

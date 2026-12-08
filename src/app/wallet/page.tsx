@@ -4,6 +4,9 @@ import { useAuth } from '@/context/AuthContext';
 import { AuthWall } from '@/context/AuthGateContext';
 import { useUserData } from '@/context/UserDataContext';
 import { formatNairaFixed } from '@/utils/formatCurrency';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowDownLeft, ArrowUpRight, Lock, Plus, Receipt, ShoppingCart, X } from 'lucide-react';
+import { CountUp, EmptyState, FadeIn, Pressable, Stagger, StaggerItem } from '@/components/ui/motion';
 
 interface Transaction {
     userId: number;
@@ -61,9 +64,23 @@ export default function WalletPage() {
         }, 3500);
     }, []);
 
+    // Where to send the user after a successful top-up (e.g. back to the cart).
+    const [returnTo, setReturnTo] = useState<string | null>(null);
+
     useEffect(() => {
         if (loading) return;
         if (!user) return;
+        const params = new URLSearchParams(window.location.search);
+        const prefill = params.get('topup');
+        const ret = params.get('return');
+        if (ret && ret.startsWith('/')) sessionStorage.setItem('walletReturnTo', ret);
+        setReturnTo(sessionStorage.getItem('walletReturnTo'));
+        if (prefill && Number(prefill) > 0) {
+            setAddAmount(String(Math.ceil(Number(prefill))));
+            setIsAddMoneyOpen(true);
+            setDrawerOverlayOpen(true);
+            window.history.replaceState({}, '', window.location.pathname);
+        }
         loadWalletData();
     }, [user, loading]);
 
@@ -158,10 +175,12 @@ export default function WalletPage() {
             showToast(`Payment of ${formatNairaFixed(amount)} successful!`, 'success');
 
             // Reload wallet data after a short delay
+            refreshUserData();
             setTimeout(() => {
-                setPaymentModalOpen(false);
-                setPaymentState('idle');
-                refreshUserData();
+                if (!sessionStorage.getItem('walletReturnTo')) {
+                    setPaymentModalOpen(false);
+                    setPaymentState('idle');
+                }
                 loadWalletData();
             }, 2500);
 
@@ -293,238 +312,237 @@ export default function WalletPage() {
 
     if (!user) return <AuthWall reason="access your wallet" loading={loading} />;
 
+    const quickAmounts = [1000, 2000, 5000, 10000, 20000];
+    const isCredit = (t: any) => (t.type || t.transaction_type || '').toString().toLowerCase().includes('credit');
+    const totalIn = transactions.filter(isCredit).reduce((a, t) => a + Number(t.amount || 0), 0);
+    const totalOut = transactions.filter(t => !isCredit(t)).reduce((a, t) => a + Number(t.amount || 0), 0);
+
+    const field = 'w-full h-12 px-4 rounded-2xl border border-black/10 dark:border-white/10 bg-zinc-50 dark:bg-white/5 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:bg-white dark:focus:bg-white/10 transition';
+    const goBack = () => {
+        const r = sessionStorage.getItem('walletReturnTo');
+        sessionStorage.removeItem('walletReturnTo');
+        if (r) window.location.href = r;
+    };
+
+    const Sheet = ({ open, title, children }: { open: boolean; title: string; children: React.ReactNode }) => (
+        <AnimatePresence>
+            {open && (
+                <motion.div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={title}
+                    initial={{ y: '100%' }}
+                    animate={{ y: 0 }}
+                    exit={{ y: '100%' }}
+                    transition={{ type: 'spring', stiffness: 320, damping: 34 }}
+                    className="fixed z-50 inset-x-0 bottom-0 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[420px] max-h-[90dvh] overflow-y-auto bg-white dark:bg-[#14121f] rounded-t-[1.75rem] sm:rounded-[1.75rem] shadow-legacy-modal"
+                >
+                    <div className="sm:hidden mx-auto mt-2.5 w-10 h-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+                    <div className="flex items-center justify-between px-6 pt-5">
+                        <h3 className="text-xl font-extrabold text-zinc-900 dark:text-white">{title}</h3>
+                        <button onClick={closeDrawers} className="w-9 h-9 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center" aria-label="Close"><X size={18} /></button>
+                    </div>
+                    <div className="p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">{children}</div>
+                </motion.div>
+            )}
+        </AnimatePresence>
+    );
+
     return (
-        <div className="w-full max-w-[1400px] mx-auto px-2.5 py-5 sm:px-5 sm:py-10 font-sans text-zinc-900 dark:text-white">
-            {/* Toast Container */}
-            <div className="fixed top-5 left-5 right-5 sm:left-auto sm:right-5 sm:w-auto z-[10000] flex flex-col gap-2 pointer-events-none" id="toastContainer">
-                {toasts.map(toast => (
-                    <div
-                        key={toast.id}
-                        className={`px-4 py-3 rounded-lg text-white text-sm shadow-md animate-[slideIn_0.3s_ease] transition-opacity duration-300 pointer-events-auto ${toast.type === 'error' ? 'bg-red-500' :
-                                toast.type === 'success' ? 'bg-green-500' :
-                                    'bg-blue-500'
-                            }`}
-                    >
-                        {toast.message}
-                    </div>
-                ))}
+        <div className="w-full max-w-[960px] mx-auto px-3 py-5 sm:px-6 sm:py-10 text-zinc-900 dark:text-white">
+            {/* Toasts */}
+            <div className="fixed top-5 left-5 right-5 sm:left-auto sm:right-5 z-[10000] flex flex-col gap-2 pointer-events-none">
+                <AnimatePresence>
+                    {toasts.map(toast => (
+                        <motion.div key={toast.id} initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}
+                            className={`px-4 py-3 rounded-2xl text-white text-sm font-medium shadow-legacy-modal ${toast.type === 'error' ? 'bg-red-500' : toast.type === 'success' ? 'bg-emerald-600' : 'bg-blue-600'}`}>
+                            {toast.message}
+                        </motion.div>
+                    ))}
+                </AnimatePresence>
             </div>
 
-            <div className="flex flex-col gap-6">
-                {/* Balance Card */}
-                <div className="bg-gradient-to-br from-[#1c6ef2] to-[#1a5bcc] text-white rounded-xl p-6 sm:p-10 text-center shadow-md shadow-[#1c6ef2]/30">
-                    <h2 className="text-sm mb-3 opacity-90 font-medium">Total Balance</h2>
-                    <div className="text-4xl sm:text-5xl font-bold mb-3" id="balanceAmount">{formatNairaFixed(balance)}</div>
-                    <div className="text-[13px] opacity-80">Available for withdrawal</div>
-                </div>
+            <h1 className="text-3xl font-extrabold mb-5">Wallet</h1>
 
-                {/* Action Buttons */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <button
-                        className="w-full py-3.5 px-5 border-none rounded-lg text-sm font-semibold cursor-pointer transition-all duration-300 bg-amber-400 text-white hover:-translate-y-0.5 hover:shadow-md"
-                        onClick={() => { setIsAddMoneyOpen(true); setDrawerOverlayOpen(true); setAddAmount(''); }}
-                    >
-                        + Add Money
-                    </button>
-                    <button
-                        className="w-full py-3.5 px-5 border-none rounded-lg text-sm font-semibold cursor-pointer transition-all duration-300 bg-blue-600 text-white hover:-translate-y-0.5 hover:shadow-md"
-                        onClick={() => { setIsWithdrawOpen(true); setDrawerOverlayOpen(true); }}
-                    >
-                        ↘ Withdraw
-                    </button>
-                </div>
+            {returnTo && (
+                <FadeIn className="mb-4 flex items-center gap-3 rounded-2xl bg-amber-50 dark:bg-amber-300/10 p-3 pl-4 text-sm">
+                    <ShoppingCart size={18} className="text-amber-600 dark:text-amber-300" />
+                    <span className="flex-1">Top up, then head back to finish checking out.</span>
+                    <button onClick={goBack} className="h-9 px-4 rounded-full bg-amber-300 text-[#14112b] font-bold text-xs">Back to cart</button>
+                </FadeIn>
+            )}
 
-                {/* Transactions */}
-                <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 shadow-sm">
-                    <h3 className="text-base font-semibold mb-4 text-zinc-900 dark:text-white">Recent Transactions</h3>
-                    <div className="flex flex-col gap-3" id="transactionsList">
-                        {transactions.length === 0 ? (
-                            <p className="text-center text-zinc-600 dark:text-zinc-400 p-5 text-sm">No transactions yet</p>
-                        ) : (
-                            transactions.map((t, i) => (
-                                <div key={i} className={`flex justify-between items-center p-3 bg-zinc-50 dark:bg-zinc-800 rounded-lg border-l-4 ${t.type === "credit" ? "border-l-green-400" : "border-l-red-500"}`}>
-                                    <div className="flex flex-col">
-                                        <div className="text-[13px] font-semibold text-zinc-900 dark:text-white">{t.type === "credit" ? "+" : "-"} {t.description}</div>
-                                        <div className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">{new Date(t.date).toLocaleDateString()}</div>
-                                    </div>
-                                    <div className={`text-sm font-bold ${t.type === "credit" ? "text-green-500" : "text-red-500"}`}>
-                                        {t.type === "credit" ? "+" : "-"}{formatNairaFixed(t.amount)}
-                                    </div>
-                                </div>
-                            ))
-                        )}
-                    </div>
-                </div>
-            </div>
-
-            {/* Drawers */}
-            <div
-                className={`fixed inset-0 bg-black/50 z-40 transition-opacity duration-300 ${drawerOverlayOpen ? 'opacity-100 visible' : 'opacity-0 invisible'}`}
-                onClick={closeDrawers}
-            ></div>
-
-            {/* Add Money Drawer */}
-            <div
-                className={`fixed right-0 bottom-0 top-0 w-full sm:w-[400px] max-w-full bg-white dark:bg-zinc-900 shadow-[-4px_0_20px_rgba(0,0,0,0.15)] z-50 overflow-y-auto transition-transform duration-300 ${isAddMoneyOpen ? 'translate-x-0' : 'translate-x-full'}`}
-                id="addMoneyDrawer"
+            {/* Card */}
+            <motion.div
+                initial={{ opacity: 0, y: 20, rotateX: 12 }}
+                animate={{ opacity: 1, y: 0, rotateX: 0 }}
+                transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+                className="relative overflow-hidden rounded-[1.75rem] brand-gradient text-white p-6 sm:p-8 shadow-glow [perspective:800px]"
             >
-                <div className="flex flex-col h-full">
-                    <div className="bg-blue-600 text-white p-5 flex justify-between items-center shrink-0">
-                        <h3 className="text-lg font-semibold">Add Money</h3>
-                        <button className="bg-transparent border-none text-white text-2xl cursor-pointer" onClick={closeDrawers}>×</button>
-                    </div>
-                    <div className="flex-1 p-6 overflow-y-auto">
-                        <div className="mb-4.5">
-                            <label className="block text-sm font-medium text-zinc-900 dark:text-white mb-2">Amount (₦)</label>
-                            <input
-                                type="number"
-                                placeholder="0.00"
-                                value={addAmount}
-                                onChange={(e) => setAddAmount(e.target.value)}
-                                className="w-full px-3.5 py-3 border border-zinc-200 dark:border-zinc-800 rounded-lg text-sm text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500 transition-all duration-300 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
-                            />
-                        </div>
-                        <button
-                            className="w-full py-3.5 px-5 border-none rounded-lg text-sm font-semibold cursor-pointer transition-all duration-300 bg-amber-400 text-white hover:-translate-y-0.5 hover:shadow-md mt-2.5"
-                            onClick={handleAddMoney}
-                        >
-                            Proceed to Payment
-                        </button>
-                    </div>
+                <div className="absolute -right-20 -top-20 w-64 h-64 rounded-full bg-amber-300/20 blur-3xl" />
+                <div className="absolute right-6 top-6 grid grid-cols-2 gap-1.5">
+                    <span className="w-4 h-4 rounded-[4px] bg-amber-300" /><span /><span /><span className="w-4 h-4 rounded-[4px] bg-amber-300" />
+                </div>
+                <p className="text-xs font-semibold uppercase tracking-[0.15em] text-white/70">Kauchy wallet</p>
+                <p className="mt-3 text-4xl sm:text-5xl font-extrabold font-display tabular-nums">
+                    <CountUp value={balance} format={formatNairaFixed} />
+                </p>
+                <p className="text-sm text-white/70 mt-1">Available balance</p>
+                <div className="mt-6 grid grid-cols-2 gap-3 max-w-sm">
+                    <Pressable onClick={() => { setIsAddMoneyOpen(true); setDrawerOverlayOpen(true); setAddAmount(''); }} className="h-12 rounded-full bg-amber-300 text-[#14112b] font-bold flex items-center justify-center gap-2">
+                        <Plus size={18} strokeWidth={3} /> Add money
+                    </Pressable>
+                    <Pressable onClick={() => { setIsWithdrawOpen(true); setDrawerOverlayOpen(true); }} className="h-12 rounded-full bg-white/15 backdrop-blur font-bold flex items-center justify-center gap-2 border border-white/20">
+                        <ArrowUpRight size={18} /> Withdraw
+                    </Pressable>
+                </div>
+            </motion.div>
+
+            {/* In / out */}
+            <div className="grid grid-cols-2 gap-3 mt-4">
+                <div className="rounded-2xl bg-white dark:bg-white/[0.04] border border-black/5 dark:border-white/10 p-4">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-zinc-500"><span className="w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 flex items-center justify-center"><ArrowDownLeft size={14} /></span>Money in</div>
+                    <p className="mt-2 text-lg font-extrabold tabular-nums">{formatNairaFixed(totalIn)}</p>
+                </div>
+                <div className="rounded-2xl bg-white dark:bg-white/[0.04] border border-black/5 dark:border-white/10 p-4">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-zinc-500"><span className="w-6 h-6 rounded-full bg-red-100 dark:bg-red-500/15 text-red-500 flex items-center justify-center"><ArrowUpRight size={14} /></span>Money out</div>
+                    <p className="mt-2 text-lg font-extrabold tabular-nums">{formatNairaFixed(totalOut)}</p>
                 </div>
             </div>
 
-            {/* Withdraw Drawer */}
-            <div
-                className={`fixed right-0 bottom-0 top-0 w-full sm:w-[400px] max-w-full bg-white dark:bg-zinc-900 shadow-[-4px_0_20px_rgba(0,0,0,0.15)] z-50 overflow-y-auto transition-transform duration-300 ${isWithdrawOpen ? 'translate-x-0' : 'translate-x-full'}`}
-                id="withdrawDrawer"
-            >
-                <div className="flex flex-col h-full">
-                    <div className="bg-blue-600 text-white p-5 flex justify-between items-center shrink-0">
-                        <h3 className="text-lg font-semibold">Withdraw Funds</h3>
-                        <button className="bg-transparent border-none text-white text-2xl cursor-pointer" onClick={closeDrawers}>×</button>
-                    </div>
-                    <div className="flex-1 p-6 overflow-y-auto">
-                        <div className="mb-4.5">
-                            <label className="block text-sm font-medium text-zinc-900 dark:text-white mb-2">Amount (₦)</label>
-                            <input
-                                type="number"
-                                placeholder="0.00"
-                                value={withdrawAmount}
-                                onChange={(e) => setWithdrawAmount(e.target.value)}
-                                className="w-full px-3.5 py-3 border border-zinc-200 dark:border-zinc-800 rounded-lg text-sm text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500 transition-all duration-300 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
-                            />
-                        </div>
-                        <div className="mb-4.5">
-                            <label className="block text-sm font-medium text-zinc-900 dark:text-white mb-2">Bank Account Number</label>
-                            <input
-                                type="text"
-                                placeholder="1234567890"
-                                value={bankAccount}
-                                onChange={(e) => setBankAccount(e.target.value)}
-                                className="w-full px-3.5 py-3 border border-zinc-200 dark:border-zinc-800 rounded-lg text-sm text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500 transition-all duration-300 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
-                            />
-                        </div>
-                        <div className="mb-4.5">
-                            <label className="block text-sm font-medium text-zinc-900 dark:text-white mb-2">Bank Name</label>
-                            <input
-                                type="text"
-                                placeholder="GTBank, Zenith, etc."
-                                value={routingNumber}
-                                onChange={(e) => setRoutingNumber(e.target.value)}
-                                className="w-full px-3.5 py-3 border border-zinc-200 dark:border-zinc-800 rounded-lg text-sm text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500 transition-all duration-300 focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
-                            />
-                        </div>
-                        <button
-                            className="w-full py-3.5 px-5 border-none rounded-lg text-sm font-semibold cursor-pointer transition-all duration-300 bg-amber-400 text-white hover:-translate-y-0.5 hover:shadow-md mt-2.5"
-                            onClick={handleWithdraw}
-                        >
-                            Withdraw Funds
-                        </button>
-                    </div>
-                </div>
-            </div>
+            {/* Transactions */}
+            <section className="mt-6 rounded-[1.5rem] bg-white dark:bg-white/[0.04] border border-black/5 dark:border-white/10 shadow-legacy-card overflow-hidden">
+                <h2 className="text-lg font-bold px-5 pt-5 pb-3">Activity</h2>
+                {transactions.length === 0 ? (
+                    <EmptyState icon={<Receipt size={28} />} title="No activity yet" body="Top-ups and payments will show up here." />
+                ) : (
+                    <Stagger gap={0.03}>
+                        {transactions.map((t: any, i) => {
+                            const credit = isCredit(t);
+                            return (
+                                <StaggerItem key={t.id ?? i} className="flex items-center gap-3 px-5 py-3.5 border-t border-black/5 dark:border-white/[0.06]">
+                                    <span className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${credit ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600' : 'bg-red-100 dark:bg-red-500/15 text-red-500'}`}>
+                                        {credit ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}
+                                    </span>
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-sm font-semibold truncate">{t.description || (credit ? 'Wallet top-up' : 'Payment')}</p>
+                                        <p className="text-xs text-zinc-500 dark:text-zinc-400">{t.date ? new Date(t.date).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}{t.status ? ` · ${t.status}` : ''}</p>
+                                    </div>
+                                    <span className={`text-sm font-extrabold tabular-nums ${credit ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-900 dark:text-white'}`}>
+                                        {credit ? '+' : '−'}{formatNairaFixed(t.amount)}
+                                    </span>
+                                </StaggerItem>
+                            );
+                        })}
+                    </Stagger>
+                )}
+            </section>
 
-            {/* Payment Modal */}
-            <div className={`fixed inset-0 bg-black/50 z-[9998] transition-opacity duration-300 ${paymentModalOpen ? 'opacity-100 visible' : 'opacity-0 invisible'}`}></div>
-            <div className={`fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-zinc-900 rounded-2xl shadow-xl w-[95%] max-w-none md:max-w-[500px] md:w-[90%] z-[9999] p-5 sm:p-8 md:p-10 text-center transition-all duration-300 ${paymentModalOpen ? 'scale-100 opacity-100 visible' : 'scale-95 opacity-0 invisible'}`}>
-                <div className="w-full">
-                    {paymentState === 'loading' && (
-                        <div className="min-h-[300px] flex flex-col items-center justify-center">
-                            <div className="mb-6 flex justify-center">
-                                <div className="w-[50px] h-[50px] border-4 border-zinc-200 dark:border-zinc-800 border-t-blue-600 rounded-full animate-spin"></div>
-                            </div>
-                            <h3 className="text-xl md:text-2xl font-bold mb-3 text-zinc-900 dark:text-white">Processing</h3>
-                            <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-6">Please wait while we verify your transaction...</p>
+            {/* Overlay */}
+            <AnimatePresence>
+                {drawerOverlayOpen && (
+                    <motion.div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closeDrawers} />
+                )}
+            </AnimatePresence>
+
+            {Sheet({
+                open: isAddMoneyOpen,
+                title: 'Add money',
+                children: (
+                    <>
+                        <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-2">Amount</label>
+                        <div className="relative">
+                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold text-zinc-400">₦</span>
+                            <input type="number" inputMode="numeric" placeholder="0" value={addAmount} onChange={(e) => setAddAmount(e.target.value)}
+                                className="w-full h-16 pl-11 pr-4 rounded-2xl bg-zinc-50 dark:bg-white/5 text-3xl font-extrabold text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40" autoFocus />
                         </div>
-                    )}
-                    {paymentState === 'success' && (
-                        <div className="min-h-[300px] flex flex-col items-center justify-center">
-                            <div className="mb-6 flex justify-center">
-                                <div className="w-16 h-16 rounded-full bg-green-100 dark:bg-green-900/20 flex items-center justify-center">
-                                    <span className="text-3xl text-green-500">✓</span>
-                                </div>
-                            </div>
-                            <h3 className="text-xl md:text-2xl font-bold mb-3 text-zinc-900 dark:text-white">Payment Successful!</h3>
-                            <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-6">Your wallet has been funded.</p>
-                            <div className="bg-zinc-50 dark:bg-zinc-800 rounded-lg p-4 mb-6 text-left w-full">
-                                <div className="flex justify-between items-center py-2 border-b border-zinc-200 dark:border-zinc-800">
-                                    <span className="text-[13px] text-zinc-600 dark:text-zinc-400 font-medium">Amount</span>
-                                    <span className="text-[13px] text-zinc-900 dark:text-white font-semibold break-all">{paymentDetails.amount}</span>
-                                </div>
-                                <div className="flex justify-between items-center py-2">
-                                    <span className="text-[13px] text-zinc-600 dark:text-zinc-400 font-medium">Reference</span>
-                                    <span className="text-[13px] text-zinc-900 dark:text-white font-semibold break-all">{paymentDetails.reference}</span>
-                                </div>
-                            </div>
-                            <button
-                                className="w-full py-3 px-6 bg-blue-600 text-white border-none rounded-lg text-sm font-semibold cursor-pointer transition-all duration-300 hover:bg-blue-700 hover:shadow-md"
-                                onClick={() => { setPaymentModalOpen(false); setPaymentState('idle'); }}
-                            >
-                                Close
-                            </button>
-                        </div>
-                    )}
-                    {paymentState === 'failed' && (
-                        <div className="min-h-[300px] flex flex-col items-center justify-center">
-                            <div className="mb-6 flex justify-center">
-                                <div className="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/20 flex items-center justify-center">
-                                    <span className="text-3xl text-red-500">✕</span>
-                                </div>
-                            </div>
-                            <h3 className="text-xl md:text-2xl font-bold mb-3 text-zinc-900 dark:text-white">Payment Failed</h3>
-                            <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-6">{paymentDetails.message}</p>
-                            <div className="bg-zinc-50 dark:bg-zinc-800 rounded-lg p-4 mb-6 text-left w-full">
-                                <div className="flex justify-between items-center py-2">
-                                    <span className="text-[13px] text-zinc-600 dark:text-zinc-400 font-medium">Reference</span>
-                                    <span className="text-[13px] text-zinc-900 dark:text-white font-semibold break-all">{paymentDetails.reference || 'N/A'}</span>
-                                </div>
-                            </div>
-                            <div className="flex gap-3 w-full">
-                                <button
-                                    className="flex-1 py-3 px-6 bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-300 border-none rounded-lg text-sm font-semibold cursor-pointer transition-all duration-300 hover:bg-zinc-300 dark:hover:bg-zinc-600"
-                                    onClick={() => { setPaymentModalOpen(false); setPaymentState('idle'); }}
-                                >
-                                    Close
+                        <div className="flex flex-wrap gap-2 mt-3">
+                            {quickAmounts.map(a => (
+                                <button key={a} onClick={() => setAddAmount(String(a))} className={`h-9 px-3.5 rounded-full text-sm font-semibold border transition-colors ${Number(addAmount) === a ? 'bg-blue-600 text-white border-blue-600' : 'border-black/10 dark:border-white/10 hover:border-blue-500'}`}>
+                                    {formatNairaFixed(a).replace(/\.00$/, '')}
                                 </button>
-                                <button
-                                    className="flex-1 py-3 px-6 bg-blue-600 text-white border-none rounded-lg text-sm font-semibold cursor-pointer transition-all duration-300 hover:bg-blue-700 hover:shadow-md"
-                                    onClick={retryPayment}
-                                >
-                                    Try Again
-                                </button>
-                            </div>
+                            ))}
                         </div>
-                    )}
-                </div>
-            </div>
+                        <Pressable onClick={handleAddMoney} className="mt-6 w-full h-13 py-3.5 rounded-full brand-gradient text-white font-bold shadow-glow flex items-center justify-center gap-2">
+                            <Lock size={16} /> Pay with Paystack
+                        </Pressable>
+                        <p className="mt-3 text-[11px] text-center text-zinc-500">You’ll be sent to Paystack to finish, then brought back here.</p>
+                    </>
+                ),
+            })}
 
-            <style jsx>{`
-                @keyframes slideIn {
-                    from { transform: translateX(100%); opacity: 0; }
-                    to { transform: translateX(0); opacity: 1; }
-                }
-            `}</style>
+            {Sheet({
+                open: isWithdrawOpen,
+                title: 'Withdraw',
+                children: (
+                    <div className="flex flex-col gap-4">
+                        <div>
+                            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-2">Amount (₦)</label>
+                            <input type="number" inputMode="numeric" placeholder="0" value={withdrawAmount} onChange={(e) => setWithdrawAmount(e.target.value)} className={field} />
+                            <button onClick={() => setWithdrawAmount(String(balance))} className="mt-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300">Use full balance ({formatNairaFixed(balance)})</button>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-2">Account number</label>
+                            <input type="text" inputMode="numeric" maxLength={10} placeholder="0123456789" value={bankAccount} onChange={(e) => setBankAccount(e.target.value.replace(/\D/g, ''))} className={field} />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-2">Bank</label>
+                            <input type="text" placeholder="GTBank, Access, Opay…" value={routingNumber} onChange={(e) => setRoutingNumber(e.target.value)} className={field} />
+                        </div>
+                        <Pressable onClick={handleWithdraw} className="mt-2 w-full py-3.5 rounded-full bg-blue-600 text-white font-bold shadow-glow">Withdraw funds</Pressable>
+                    </div>
+                ),
+            })}
+
+            {/* Payment status */}
+            <AnimatePresence>
+                {paymentModalOpen && (
+                    <>
+                        <motion.div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[9998]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.92, y: 20 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.95 }}
+                            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+                            className="fixed inset-x-4 top-1/2 -translate-y-1/2 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[440px] bg-white dark:bg-[#14121f] rounded-[1.75rem] shadow-legacy-modal z-[9999] p-6 sm:p-8 text-center"
+                        >
+                            {paymentState === 'loading' && (
+                                <div className="min-h-[240px] flex flex-col items-center justify-center">
+                                    <motion.div className="w-14 h-14 rounded-2xl brand-gradient mb-6" animate={{ rotate: 360, borderRadius: ['30%', '50%', '30%'] }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }} />
+                                    <h3 className="text-2xl font-extrabold">Processing</h3>
+                                    <p className="text-sm text-zinc-500 mt-2">Hold on while we confirm your payment.</p>
+                                </div>
+                            )}
+                            {paymentState === 'success' && (
+                                <div className="flex flex-col items-center">
+                                    <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 15 }} className="w-20 h-20 rounded-full bg-emerald-500 flex items-center justify-center mb-5 shadow-[0_12px_32px_rgba(16,185,129,0.35)]">
+                                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><motion.path d="M5 12l5 5L20 7" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.2, duration: 0.4 }} /></svg>
+                                    </motion.div>
+                                    <h3 className="text-2xl font-extrabold">Wallet funded</h3>
+                                    <p className="text-3xl font-extrabold text-blue-700 dark:text-blue-300 mt-2">{paymentDetails.amount}</p>
+                                    <p className="text-xs text-zinc-500 mt-2 break-all">Ref: {paymentDetails.reference}</p>
+                                    <div className="flex gap-3 w-full mt-6">
+                                        <button className="flex-1 py-3 rounded-full bg-black/5 dark:bg-white/10 text-sm font-bold" onClick={() => { setPaymentModalOpen(false); setPaymentState('idle'); }}>Done</button>
+                                        {returnTo && <button className="flex-1 py-3 rounded-full bg-blue-600 text-white text-sm font-bold shadow-glow" onClick={goBack}>Back to cart</button>}
+                                    </div>
+                                </div>
+                            )}
+                            {paymentState === 'failed' && (
+                                <div className="flex flex-col items-center">
+                                    <motion.div initial={{ scale: 0 }} animate={{ scale: 1, x: [0, -8, 8, -6, 6, 0] }} transition={{ duration: 0.5 }} className="w-20 h-20 rounded-full bg-red-500 flex items-center justify-center mb-5 text-white"><X size={36} strokeWidth={3} /></motion.div>
+                                    <h3 className="text-2xl font-extrabold">Payment failed</h3>
+                                    <p className="text-sm text-zinc-500 mt-2">{paymentDetails.message}</p>
+                                    {paymentDetails.reference && <p className="text-xs text-zinc-500 mt-2 break-all">Ref: {paymentDetails.reference}</p>}
+                                    <div className="flex gap-3 w-full mt-6">
+                                        <button className="flex-1 py-3 rounded-full bg-black/5 dark:bg-white/10 text-sm font-bold" onClick={() => { setPaymentModalOpen(false); setPaymentState('idle'); }}>Close</button>
+                                        <button className="flex-1 py-3 rounded-full bg-blue-600 text-white text-sm font-bold" onClick={retryPayment}>Try again</button>
+                                    </div>
+                                </div>
+                            )}
+                        </motion.div>
+                    </>
+                )}
+            </AnimatePresence>
         </div>
     );
 }

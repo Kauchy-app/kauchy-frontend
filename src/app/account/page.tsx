@@ -2,13 +2,17 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { motion } from 'framer-motion';
+import { useTheme } from 'next-themes';
+import { Moon, Sun, LogOut, ChevronRight, Plus, Package, Store } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { AuthWall } from '@/context/AuthGateContext';
 import { useUserData } from '@/context/UserDataContext';
-import { useTheme } from 'next-themes';
-import { User, Package, Boxes, Wallet, Moon, Sun, LogOut, ChevronRight, ListTodo } from 'lucide-react';
 import { formatNairaFixed } from '@/utils/formatCurrency';
+import { ME_LINKS, getRole } from '@/lib/nav';
+import { CountUp, Stagger, StaggerItem, spring } from '@/components/ui/motion';
 
+/** "Me" hub: one place for orders, wallet, saved items, vendor tools and settings. */
 export default function AccountPage() {
     const { user, logout, loading } = useAuth();
     const { theme, setTheme, systemTheme } = useTheme();
@@ -16,148 +20,141 @@ export default function AccountPage() {
     useEffect(() => setMounted(true), []);
     const currentTheme = theme === 'system' ? systemTheme : theme;
 
-    const { walletBalance, profile } = useUserData();
+    const { walletBalance, cartCount, profile } = useUserData();
     const [ordersCount, setOrdersCount] = useState<number | null>(null);
-
-    const isVendor = (user?.user?.role || user?.role || '').toLowerCase() === 'vendor';
+    const isVendor = getRole(user) === 'vendor';
 
     useEffect(() => {
         if (!user?.access) return;
-        const headers = {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${user.access}`,
-        };
-
-        fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders/my_orders/`, { headers })
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders/my_orders/`, {
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.access}` },
+        })
             .then(r => (r.ok ? r.json() : null))
             .then(d => { if (Array.isArray(d)) setOrdersCount(d.length); })
             .catch(() => {});
     }, [user]);
 
-    if (!user) {
-        return <AuthWall reason="view your account" loading={loading} />;
-    }
+    if (!user) return <AuthWall reason="view your account" loading={loading} />;
 
     const username = profile?.username || user?.user?.username || user?.username || 'User';
     const role = profile?.role || user?.user?.role || user?.role || '';
+    const university = profile?.institute || profile?.university || '';
     const avatar = profile?.profile_url || profile?.pfp || '/placeholder.svg';
 
-    const links = [
-        { href: '/profile', label: 'Edit Profile', sub: 'Name, bio, photo & more', icon: User, show: true },
-        { href: '/orders', label: 'My Orders', sub: 'Track your purchases', icon: Package, show: true },
-        { href: '/requests', label: 'Product Requests', sub: 'See what customers are looking for', icon: ListTodo, show: true },
-        { href: '/inventory', label: 'My Inventory', sub: 'Manage your listings', icon: Boxes, show: isVendor },
-    ].filter(l => l.show);
+    const links = ME_LINKS.filter(l => (l.vendorOnly ? isVendor : true) && !['/wallet', '/orders', '/cart'].includes(l.href));
+    const isDark = mounted && currentTheme === 'dark';
 
     return (
-        <main className="relative min-h-[calc(100dvh-135px)] md:min-h-screen chat-bg overflow-hidden">
-            <div className="relative max-w-[640px] mx-auto px-4 py-6 sm:py-8 flex flex-col gap-5">
-                {/* Identity header */}
-                <div className="relative rounded-2xl overflow-hidden border border-black/5 dark:border-white/10 bg-white/70 dark:bg-white/[0.04] backdrop-blur-xl shadow-sm">
-                    <div className="h-24 bg-gradient-to-r from-blue-500 via-violet-500 to-blue-500 relative">
-                        <div className="absolute inset-0 opacity-40 bg-[radial-gradient(600px_200px_at_20%_0%,rgba(255,255,255,0.4),transparent_60%)]" />
-                    </div>
-                    <div className="relative z-10 px-6 pb-6 -mt-12 flex flex-col items-center text-center">
-                        <div className="w-24 h-24 rounded-full overflow-hidden ring-4 ring-white dark:ring-zinc-900 bg-zinc-100 dark:bg-zinc-800 shadow-md">
-                            <Image src={avatar} alt={username} width={96} height={96} className="w-full h-full object-cover" />
+        <main className="relative min-h-[calc(100dvh-135px)] md:min-h-screen chat-bg">
+            <Stagger className="max-w-[680px] mx-auto px-4 py-6 sm:py-10 flex flex-col gap-4">
+                {/* Identity */}
+                <StaggerItem className="flex items-center gap-4">
+                    <div className="relative w-[72px] h-[72px] rounded-full p-[3px] bg-gradient-to-br from-blue-600 via-blue-500 to-amber-300 shrink-0">
+                        <div className="w-full h-full rounded-full overflow-hidden bg-zinc-100 dark:bg-zinc-800 ring-2 ring-white dark:ring-[#0b0a14]">
+                            <Image src={avatar} alt={username} width={72} height={72} className="w-full h-full object-cover" />
                         </div>
-                        <h1 className="mt-3 text-xl font-bold text-zinc-900 dark:text-white">{username}</h1>
-                        {role && (
-                            <span className="inline-block mt-1.5 bg-blue-500/10 dark:bg-blue-400/10 text-blue-600 dark:text-blue-300 border border-blue-500/20 dark:border-blue-400/20 px-3 py-0.5 rounded-full text-xs font-semibold capitalize">
-                                {role}
-                            </span>
-                        )}
                     </div>
-                </div>
+                    <div className="min-w-0 flex-1">
+                        <h1 className="text-2xl font-extrabold text-zinc-900 dark:text-white truncate">{username}</h1>
+                        <div className="flex flex-wrap items-center gap-2 mt-1">
+                            {role && (
+                                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide bg-blue-600 text-white">{role}</span>
+                            )}
+                            {university && <span className="text-xs text-zinc-500 dark:text-zinc-400 truncate">{university}</span>}
+                        </div>
+                    </div>
+                    <Link href="/profile" className="shrink-0 text-sm font-semibold text-blue-700 dark:text-blue-300 px-3 py-2 rounded-full hover:bg-blue-50 dark:hover:bg-white/5">
+                        Edit
+                    </Link>
+                </StaggerItem>
 
-                {/* Stats row */}
-                <div className="grid grid-cols-2 gap-3">
-                    <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white/60 dark:bg-white/[0.04] backdrop-blur-xl p-4 text-center">
-                        <p className="text-2xl font-bold text-zinc-900 dark:text-white leading-none">
-                            {ordersCount === null ? '—' : ordersCount}
+                {/* Wallet card */}
+                <StaggerItem>
+                    <Link href="/wallet" className="group relative block overflow-hidden rounded-[1.5rem] brand-gradient text-white p-5 shadow-glow">
+                        <div className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-amber-300/25 blur-2xl" />
+                        <div className="absolute right-6 bottom-5 grid grid-cols-2 gap-1.5 opacity-90">
+                            <span className="w-3 h-3 rounded-[3px] bg-amber-300" />
+                            <span />
+                            <span />
+                            <span className="w-3 h-3 rounded-[3px] bg-amber-300" />
+                        </div>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-white/70">Wallet balance</p>
+                        <p className="mt-1 text-3xl font-extrabold font-display">
+                            <CountUp value={walletBalance} format={formatNairaFixed} />
                         </p>
-                        <p className="mt-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">Orders</p>
-                    </div>
-                    <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white/60 dark:bg-white/[0.04] backdrop-blur-xl p-4 text-center">
-                        <p className="text-2xl font-bold text-zinc-900 dark:text-white leading-none">
-                            {formatNairaFixed(walletBalance)}
-                        </p>
-                        <p className="mt-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">Balance</p>
-                    </div>
-                </div>
+                        <span className="mt-4 inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-white text-blue-700 text-sm font-bold group-hover:bg-amber-300 group-hover:text-[#14112b] transition-colors">
+                            <Plus size={16} strokeWidth={3} /> Top up
+                        </span>
+                    </Link>
+                </StaggerItem>
 
-                {/* Wallet */}
-                <Link
-                    href="/wallet"
-                    className="group flex items-center justify-between p-4 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 text-white shadow-sm hover:shadow-md hover:shadow-amber-500/25 transition-all"
-                >
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                            <Wallet size={20} />
-                        </div>
-                        <div>
-                            <p className="text-xs font-medium text-white/85">Wallet Balance</p>
-                            <p className="text-lg font-bold leading-tight">{formatNairaFixed(walletBalance)}</p>
-                        </div>
-                    </div>
-                    <ChevronRight size={20} className="text-white/85 group-hover:translate-x-0.5 transition-transform" />
-                </Link>
+                {/* Quick tiles */}
+                <StaggerItem className="grid grid-cols-2 gap-3">
+                    <Link href="/orders" className="rounded-2xl bg-white dark:bg-white/[0.04] border border-black/5 dark:border-white/10 p-4 shadow-legacy-card hover:shadow-legacy-hover hover:-translate-y-0.5 transition-all">
+                        <Package size={20} className="text-blue-600 dark:text-blue-300" />
+                        <p className="mt-3 text-2xl font-extrabold text-zinc-900 dark:text-white leading-none">{ordersCount ?? '–'}</p>
+                        <p className="mt-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">Orders</p>
+                    </Link>
+                    <Link href="/cart" className="rounded-2xl bg-white dark:bg-white/[0.04] border border-black/5 dark:border-white/10 p-4 shadow-legacy-card hover:shadow-legacy-hover hover:-translate-y-0.5 transition-all">
+                        <Store size={20} className="text-amber-600 dark:text-amber-300" />
+                        <p className="mt-3 text-2xl font-extrabold text-zinc-900 dark:text-white leading-none">{cartCount}</p>
+                        <p className="mt-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">In cart</p>
+                    </Link>
+                </StaggerItem>
 
-                {/* Account links */}
-                <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white/60 dark:bg-white/[0.04] backdrop-blur-xl overflow-hidden">
+                {/* Links */}
+                <StaggerItem className="rounded-2xl bg-white dark:bg-white/[0.04] border border-black/5 dark:border-white/10 overflow-hidden shadow-legacy-card">
                     {links.map((l, i) => {
                         const Icon = l.icon;
                         return (
                             <Link
                                 key={l.href}
                                 href={l.href}
-                                className={`flex items-center gap-3.5 px-4 py-3.5 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] transition-colors ${i !== 0 ? 'border-t border-black/5 dark:border-white/[0.08]' : ''}`}
+                                className={`group flex items-center gap-3.5 px-4 py-3.5 hover:bg-blue-50/60 dark:hover:bg-white/[0.04] transition-colors ${i ? 'border-t border-black/5 dark:border-white/[0.06]' : ''}`}
                             >
-                                <div className="w-9 h-9 rounded-xl bg-blue-500/10 dark:bg-blue-400/10 flex items-center justify-center shrink-0">
-                                    <Icon size={18} className="text-blue-600 dark:text-blue-300" />
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">{l.label}</p>
-                                    <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">{l.sub}</p>
-                                </div>
-                                <ChevronRight size={18} className="text-zinc-400 shrink-0" />
+                                <span className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                    <Icon size={19} className="text-blue-600 dark:text-blue-300" />
+                                </span>
+                                <span className="flex-1 min-w-0">
+                                    <span className="block text-sm font-semibold text-zinc-800 dark:text-zinc-100">{l.label}</span>
+                                    <span className="block text-xs text-zinc-500 dark:text-zinc-400 truncate">{l.sub}</span>
+                                </span>
+                                <ChevronRight size={18} className="text-zinc-400 shrink-0 group-hover:translate-x-0.5 transition-transform" />
                             </Link>
                         );
                     })}
 
-                    {/* Dark mode toggle */}
-                    <div className="flex items-center gap-3.5 px-4 py-3.5 border-t border-black/5 dark:border-white/[0.08]">
-                        <div className="w-9 h-9 rounded-xl bg-blue-500/10 dark:bg-blue-400/10 flex items-center justify-center shrink-0">
-                            {mounted && currentTheme === 'dark'
-                                ? <Sun size={18} className="text-amber-500" />
-                                : <Moon size={18} className="text-blue-600 dark:text-blue-300" />}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                            <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">Dark Mode</p>
-                            <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">Switch the app appearance</p>
-                        </div>
+                    <div className="flex items-center gap-3.5 px-4 py-3.5 border-t border-black/5 dark:border-white/[0.06]">
+                        <span className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center shrink-0">
+                            {isDark ? <Sun size={19} className="text-amber-400" /> : <Moon size={19} className="text-blue-600" />}
+                        </span>
+                        <span className="flex-1">
+                            <span className="block text-sm font-semibold text-zinc-800 dark:text-zinc-100">Dark mode</span>
+                            <span className="block text-xs text-zinc-500 dark:text-zinc-400">Switch the app appearance</span>
+                        </span>
                         {mounted && (
                             <button
-                                onClick={() => setTheme(currentTheme === 'dark' ? 'light' : 'dark')}
+                                onClick={() => setTheme(isDark ? 'light' : 'dark')}
                                 role="switch"
-                                aria-checked={currentTheme === 'dark'}
+                                aria-checked={isDark}
                                 aria-label="Toggle dark mode"
-                                className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${currentTheme === 'dark' ? 'bg-blue-500' : 'bg-zinc-300'}`}
+                                className={`relative w-12 h-7 rounded-full transition-colors shrink-0 flex items-center px-1 ${isDark ? 'bg-blue-600 justify-end' : 'bg-zinc-300 justify-start'}`}
                             >
-                                <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${currentTheme === 'dark' ? 'translate-x-5' : ''}`} />
+                                <motion.span layout transition={spring} className="w-5 h-5 bg-white rounded-full shadow" />
                             </button>
                         )}
                     </div>
-                </div>
+                </StaggerItem>
 
-                {/* Logout */}
-                <button
-                    onClick={logout}
-                    className="flex items-center justify-center gap-2 w-full py-3.5 rounded-2xl border border-red-500/15 bg-red-500/10 dark:bg-red-500/[0.08] text-red-600 dark:text-red-400 font-semibold hover:bg-red-500/15 dark:hover:bg-red-500/15 backdrop-blur-xl transition-colors"
-                >
-                    <LogOut size={20} /> Log Out
-                </button>
-            </div>
+                <StaggerItem>
+                    <button
+                        onClick={logout}
+                        className="flex items-center justify-center gap-2 w-full py-3.5 rounded-2xl text-red-600 dark:text-red-400 font-semibold hover:bg-red-500/10 transition-colors"
+                    >
+                        <LogOut size={18} /> Log out
+                    </button>
+                </StaggerItem>
+            </Stagger>
         </main>
     );
 }

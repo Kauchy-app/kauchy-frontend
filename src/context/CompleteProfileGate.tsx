@@ -71,13 +71,13 @@ export default function CompleteProfileGate() {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Complete your profile"
-                className="relative w-full sm:w-[480px] max-h-[92vh] overflow-y-auto bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-t-3xl sm:rounded-3xl shadow-2xl p-6 sm:p-10"
+                className="relative w-full sm:w-[480px] max-h-[92vh] overflow-y-auto bg-white dark:bg-[#14121f] rounded-t-[1.75rem] sm:rounded-[1.75rem] shadow-legacy-modal animate-slideInUp p-6 sm:p-10"
             >
                 <div className="flex flex-col items-center text-center gap-2 mb-8">
                     {profile?.profile_url
                         ? <img src={profile.profile_url} alt="" className="w-16 h-16 rounded-full object-cover shadow-sm mb-2" />
                         : <GraduationCap size={44} className="text-blue-600 mb-2" />}
-                    <h2 className="text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">Complete your profile</h2>
+                    <h2 className="text-2xl font-extrabold text-zinc-900 dark:text-white tracking-tight">Complete your profile</h2>
                     <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed max-w-[340px]">
                         Welcome{profile?.email ? `, ${profile.email.split('@')[0]}` : ''}! We just need a few more details
                         before you can start using Kauchy.
@@ -147,7 +147,7 @@ export default function CompleteProfileGate() {
                     <button
                         type="submit"
                         disabled={loading}
-                        className="w-full py-3.5 mt-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm transition-all shadow-md hover:shadow-md hover:-translate-y-0.5 disabled:opacity-70 disabled:cursor-not-allowed"
+                        className="w-full h-12 mt-2 brand-gradient text-white rounded-full font-bold text-sm shadow-glow transition-all shadow-md hover:shadow-md hover:-translate-y-0.5 disabled:opacity-70 disabled:cursor-not-allowed"
                     >
                         {loading ? 'Saving…' : 'Finish & Continue'}
                     </button>

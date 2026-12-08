@@ -3,183 +3,150 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
+import { motion } from 'framer-motion';
+import { User, LogIn, UserPlus, ShoppingCart, Wallet, Bell } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useUserData } from '../context/UserDataContext';
-import { Home, Store, MessageSquare, PlusSquare, ShoppingCart, Wallet, User, LogIn, UserPlus, Search, ListTodo } from 'lucide-react';
-import NotificationBell from './NotificationBell';
+import { useNotifications } from '../context/NotificationContext';
 import { formatNaira } from '@/utils/formatCurrency';
+import { PRIMARY_NAV, getRole, isActive } from '@/lib/nav';
+import { Badge, spring } from './ui/motion';
 
 /**
- * Desktop-only left sidebar for the immersive home feed.
- * Collapsed to an icon rail; expands on hover to reveal labels and the full logo
- * (Instagram / TikTok / YouTube style). Hidden on mobile, where the top + bottom
- * nav bars are used instead.
+ * Desktop navigation rail. Collapsed to icons (72px) and expands on hover to
+ * show labels, followed Kauchs, wallet and account.
  */
 export default function LeftNav() {
     const { user } = useAuth();
     const pathname = usePathname();
-
     const { walletBalance, cartCount, profileAvatar } = useUserData();
+    const { unreadCount } = useNotifications();
+    const isVendor = getRole(user) === 'vendor';
+    // The video feed is always dark, so the rail goes dark with it.
+    const immersive = pathname === '/' || pathname.startsWith('/feed');
 
-    // Kauchs the user follows, loaded from GET /kauch/following/.
+    // Kauchs the user follows (GET /kauch/following/).
     const [following, setFollowing] = useState<{ id: number; name: string; avatar_url?: string }[]>([]);
-
-    const isVendor = (user?.user?.role || user?.role || '').toLowerCase() === 'vendor';
 
     useEffect(() => {
         if (!user?.access) return;
-        const headers = {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${user.access}`,
-        };
-
-        fetch(`${process.env.NEXT_PUBLIC_API_URL}/kauch/following/`, { headers })
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/kauch/following/`, {
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.access}` },
+        })
             .then(r => (r.ok ? r.json() : null))
             .then(d => { if (Array.isArray(d)) setFollowing(d); })
             .catch(() => { });
     }, [user]);
 
-    const navItems = [
-        { href: '/', label: 'Feed', icon: Home, show: true, badge: 0 },
-        { href: '/search', label: 'Search', icon: Search, show: true, badge: 0 },
-        { href: '/marketplace', label: 'Marketplace', icon: Store, show: true, badge: 0 },
-        { href: '/requests', label: 'Requests', icon: ListTodo, show: true, badge: 0 },
-        { href: '/chat', label: 'Messages', icon: MessageSquare, show: true, badge: 0 },
-        { href: '/kauch/create', label: 'Create', icon: PlusSquare, show: isVendor, badge: 0 },
-        { href: '/cart', label: 'Cart', icon: ShoppingCart, show: true, badge: cartCount },
-    ].filter(i => i.show);
+    const items = [
+        ...PRIMARY_NAV.filter(i => !i.vendorOnly || isVendor).map(i => ({ ...i, badge: 0 })),
+        ...(user
+            ? [
+                { href: '/notifications', label: 'Notifications', icon: Bell, badge: unreadCount },
+                { href: '/cart', label: 'Cart', icon: ShoppingCart, badge: cartCount },
+            ]
+            : []),
+    ];
 
-    const itemBase = 'relative flex items-center gap-4 rounded-xl h-12 px-3 transition-colors';
+    const row = 'relative flex items-center gap-4 rounded-2xl h-12 px-3 transition-colors';
+    const label = 'whitespace-nowrap text-sm font-semibold opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200';
+
+    const meActive = ['/account', '/profile', '/orders', '/wallet', '/bookmarks', '/inventory'].some(p => isActive(pathname, p));
 
     return (
-        <aside className="group hidden md:flex fixed top-0 left-0 h-screen w-[72px] hover:w-[240px] bg-white dark:bg-black border-r border-zinc-200 dark:border-zinc-800 z-[100] flex-col py-4 transition-[width] duration-300 ease-in-out overflow-hidden">
-            {/* Logo: icon when collapsed, full wordmark when expanded */}
-            <Link href="/" className="flex items-center h-[48px] px-4 mb-6 shrink-0" title="Home">
-                <img src="/logo.png" alt="Kauchy" className="h-9 w-9 object-contain group-hover:hidden" />
-                <div className="hidden group-hover:flex w-[144px] h-[48px] overflow-hidden items-center">
-                    <img
-                        src="/lightmodelogo.png"
-                        alt="Kauchy"
-                        className="h-[140px] w-auto object-cover object-[30%_40%] max-w-none dark:hidden"
-                    />
-                    <img
-                        src="/darkmodelogo.png"
-                        alt="Kauchy"
-                        className="h-[140px] w-auto object-cover object-[30%_40%] max-w-none hidden dark:block"
-                    />
+        <aside className={`group hidden md:flex fixed top-0 left-0 h-screen w-[72px] hover:w-[244px] z-[100] flex-col py-4 overflow-hidden bg-white/85 dark:bg-[#0b0a14]/90 backdrop-blur-xl border-r border-black/5 dark:border-white/10 transition-[width,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:shadow-legacy-modal ${immersive ? 'dark' : ''}`}>
+            <Link href="/" className="flex items-center h-12 px-4 mb-6 shrink-0" aria-label="Kauchy home">
+                <img src="/logo.png" alt="Kauchy" className="h-9 w-9 object-contain rounded-lg dark:bg-white dark:p-0.5 group-hover:hidden" />
+                <div className="hidden group-hover:flex w-[144px] h-12 overflow-hidden items-center">
+                    <img src="/lightmodelogo.png" alt="Kauchy" className="h-[140px] w-auto object-cover object-[30%_40%] max-w-none dark:hidden" />
+                    <img src="/darkmodelogo.png" alt="Kauchy" className="h-[140px] w-auto object-cover object-[30%_40%] max-w-none hidden dark:block" />
                 </div>
             </Link>
 
-            {/* Scrollable middle: primary nav + followed kauchs */}
-            <div className="flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                <nav className="flex flex-col gap-1 px-3">
-                    {navItems.map(item => {
+            <div className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-hide">
+                <nav className="flex flex-col gap-1 px-3" aria-label="Primary">
+                    {items.map(item => {
                         const Icon = item.icon;
-                        const active = pathname === item.href;
+                        const active = isActive(pathname, item.href);
+                        const isCreate = item.href === '/kauch/create';
                         return (
                             <Link
                                 key={item.href}
                                 href={item.href}
                                 title={item.label}
-                                className={`${itemBase} ${active ? 'bg-zinc-100 dark:bg-white/10 text-zinc-900 dark:text-white' : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 hover:text-zinc-900 dark:hover:text-white'}`}
+                                {...(item.href === '/cart' ? { 'data-cart-target': true } : {})}
+                                className={`${row} ${
+                                    isCreate
+                                        ? 'brand-gradient text-white shadow-glow my-1'
+                                        : active
+                                            ? 'text-blue-700 dark:text-white'
+                                            : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/5'
+                                }`}
                             >
+                                {active && !isCreate && (
+                                    <motion.span layoutId="rail-pill" transition={spring} className="absolute inset-0 rounded-2xl bg-blue-50 dark:bg-white/10" />
+                                )}
+                                {active && !isCreate && (
+                                    <motion.span layoutId="rail-bar" transition={spring} className="absolute -left-3 top-2.5 bottom-2.5 w-1 rounded-r-full bg-blue-600 dark:bg-amber-300" />
+                                )}
                                 <span className="relative shrink-0">
-                                    <Icon size={24} />
-                                    {item.badge > 0 && (
-                                        <span className="absolute -top-1.5 -right-1.5 flex items-center justify-center min-w-[16px] h-4 px-1 bg-red-500 text-white text-[9px] font-bold rounded-full border border-white dark:border-black">
-                                            {item.badge}
-                                        </span>
-                                    )}
+                                    <Icon size={22} strokeWidth={active ? 2.4 : 2} />
+                                    <Badge count={item.badge} />
                                 </span>
-                                <span className="whitespace-nowrap text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                                    {item.label}
-                                </span>
+                                <span className={`relative ${label}`}>{item.label}</span>
                             </Link>
                         );
                     })}
                 </nav>
 
-                {/* Kauchs the user follows */}
                 {following.length > 0 && (
-                    <div className="mt-3 pt-3 px-3 border-t border-zinc-200 dark:border-zinc-800">
-                        <p className="px-3 mb-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                            Following
-                        </p>
+                    <div className="mt-4 pt-4 px-3 border-t border-black/5 dark:border-white/10">
+                        <p className={`px-3 mb-1 text-[11px] uppercase tracking-wider text-zinc-400 ${label}`}>Following</p>
                         {following.map(k => (
                             <Link
                                 key={k.id}
                                 href={`/kauch/${k.id}`}
                                 title={k.name}
-                                className={`${itemBase} text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 hover:text-zinc-900 dark:hover:text-white`}
+                                className={`${row} text-zinc-600 dark:text-zinc-300 hover:bg-black/[0.04] dark:hover:bg-white/5`}
                             >
-                                <span className="w-8 h-8 rounded-full overflow-hidden bg-zinc-200 dark:bg-zinc-700 shrink-0 flex items-center justify-center">
-                                    {k.avatar_url
-                                        ? <Image src={k.avatar_url} alt={k.name} width={32} height={32} className="w-full h-full object-cover" />
-                                        : <span className="text-xs font-bold text-zinc-500 dark:text-zinc-200">{k.name.charAt(0).toUpperCase()}</span>}
+                                <span className="w-8 h-8 -ml-1 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-amber-300 p-[2px] shrink-0">
+                                    <span className="w-full h-full rounded-full overflow-hidden bg-white dark:bg-zinc-900 flex items-center justify-center">
+                                        {k.avatar_url
+                                            ? <Image src={k.avatar_url} alt={k.name} width={32} height={32} className="w-full h-full object-cover" />
+                                            : <span className="text-xs font-bold text-blue-700 dark:text-blue-200">{k.name.charAt(0).toUpperCase()}</span>}
+                                    </span>
                                 </span>
-                                <span className="whitespace-nowrap text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                                    {k.name}
-                                </span>
+                                <span className={label}>{k.name}</span>
                             </Link>
                         ))}
                     </div>
                 )}
             </div>
 
-            {/* Notifications */}
-            <div className="px-3">
-                <NotificationBell />
-            </div>
-
-            {/* Wallet — only meaningful when signed in */}
-            {user && (
-                <Link href="/wallet" title="Wallet" className={`${itemBase} mx-3 text-amber-500 dark:text-amber-400 hover:bg-zinc-100 dark:hover:bg-white/5`}>
-                    <Wallet size={24} className="shrink-0" />
-                    <span className="whitespace-nowrap text-sm font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                        {formatNaira(walletBalance)}
-                    </span>
-                </Link>
-            )}
-
-            {/* Profile / account when signed in, Login + Sign Up when signed out */}
             {user ? (
-                <Link
-                    href="/account"
-                    title="Profile"
-                    className={`${itemBase} mx-3 mt-1 ${pathname === '/account' ? 'bg-zinc-100 dark:bg-white/10' : 'hover:bg-zinc-100 dark:hover:bg-white/5'}`}
-                >
-                    <span className="w-8 h-8 rounded-full overflow-hidden bg-zinc-200 dark:bg-zinc-700 shrink-0 flex items-center justify-center">
-                        {profileAvatar
-                            ? <Image src={profileAvatar} alt="Profile" width={32} height={32} className="w-full h-full object-cover" />
-                            : <User size={18} className="text-zinc-500 dark:text-zinc-300" />}
-                    </span>
-                    <span className="whitespace-nowrap text-sm font-medium text-zinc-700 dark:text-zinc-200 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                        Profile
-                    </span>
-                </Link>
-            ) : (
-                <div className="flex flex-col gap-2 px-3 mt-1">
-                    {/* Login: icon-only when collapsed, becomes a full outlined button on hover */}
-                    <Link
-                        href="/signup"
-                        title="Login"
-                        className={`${itemBase} text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 group-hover:border group-hover:border-zinc-300 dark:group-hover:border-zinc-700 group-hover:justify-center`}
-                    >
-                        <LogIn size={24} className="shrink-0 group-hover:hidden" />
-                        <span className="whitespace-nowrap text-sm font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                            Login
-                        </span>
+                <div className="flex flex-col gap-1 px-3 pt-3 border-t border-black/5 dark:border-white/10">
+                    <Link href="/wallet" title="Wallet" className={`${row} text-amber-600 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-300/10`}>
+                        <Wallet size={22} className="shrink-0" />
+                        <span className={label}>{formatNaira(walletBalance)}</span>
                     </Link>
-                    {/* Sign Up: the primary call-to-action, filled blue */}
-                    <Link
-                        href="/signup"
-                        title="Sign Up"
-                        className={`${itemBase} bg-blue-600 text-white hover:bg-blue-700 group-hover:justify-center`}
-                    >
-                        <UserPlus size={24} className="shrink-0 group-hover:hidden" />
-                        <span className="whitespace-nowrap text-sm font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                            Sign Up
+                    <Link href="/account" title="Me" className={`${row} ${meActive ? 'bg-blue-50 dark:bg-white/10' : 'hover:bg-black/[0.04] dark:hover:bg-white/5'}`}>
+                        <span className="w-8 h-8 -ml-1 rounded-full overflow-hidden bg-zinc-200 dark:bg-zinc-700 shrink-0 flex items-center justify-center ring-2 ring-white dark:ring-zinc-900">
+                            {profileAvatar
+                                ? <Image src={profileAvatar} alt="" width={32} height={32} className="w-full h-full object-cover" />
+                                : <User size={16} className="text-zinc-500 dark:text-zinc-300" />}
                         </span>
+                        <span className={`${label} text-zinc-800 dark:text-zinc-100`}>Me</span>
+                    </Link>
+                </div>
+            ) : (
+                <div className="flex flex-col gap-2 px-3">
+                    <Link href="/signup" title="Log in" className={`${row} text-zinc-700 dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/5`}>
+                        <LogIn size={22} className="shrink-0" />
+                        <span className={label}>Log in</span>
+                    </Link>
+                    <Link href="/signup" title="Join Kauchy" className={`${row} brand-gradient text-white shadow-glow`}>
+                        <UserPlus size={22} className="shrink-0" />
+                        <span className={label}>Join Kauchy</span>
                     </Link>
                 </div>
             )}

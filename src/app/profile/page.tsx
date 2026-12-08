@@ -139,7 +139,7 @@ export default function ProfilePage() {
 
                 {/* Profile Header Card */}
                 <div className="relative rounded-2xl overflow-hidden border border-black/5 dark:border-white/10 bg-white/70 dark:bg-white/[0.04] backdrop-blur-xl shadow-sm">
-                    <div className="h-28 bg-gradient-to-r from-blue-500 via-violet-500 to-blue-500 relative">
+                    <div className="h-28 brand-gradient relative overflow-hidden"><span className="absolute right-6 top-5 w-8 h-8 rounded-lg bg-amber-300" /><span className="absolute right-16 bottom-4 w-5 h-5 rounded-md bg-amber-300/80" />
                         <div className="absolute inset-0 opacity-40 bg-[radial-gradient(600px_200px_at_20%_0%,rgba(255,255,255,0.4),transparent_60%)]" />
                     </div>
                     <div className="px-6 pb-6 -mt-14 flex flex-col items-center text-center">

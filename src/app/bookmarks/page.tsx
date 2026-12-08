@@ -1,4 +1,5 @@
 "use client";
+import { EmptyState, Skeleton, Stagger, StaggerItem } from '@/components/ui/motion';
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
@@ -59,14 +60,17 @@ export default function BookmarksPage() {
 
     if (authLoading || loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-white dark:bg-zinc-950">
-                <div className="w-10 h-10 border-[3px] border-zinc-300 dark:border-zinc-700 border-t-blue-500 rounded-full animate-spin" />
+            <div className="max-w-3xl w-full mx-auto px-4 py-6">
+                <Skeleton className="h-8 w-48 mb-8" />
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="aspect-[3/4] rounded-2xl" />)}
+                </div>
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-white dark:bg-zinc-950">
+        <div className="w-full">
             <div className="max-w-3xl mx-auto px-4 py-6">
                 {/* Header */}
                 <div className="flex items-center gap-3 mb-8">
@@ -77,35 +81,30 @@ export default function BookmarksPage() {
                         <ArrowLeft size={20} />
                     </button>
                     <div>
-                        <h1 className="text-2xl font-bold text-zinc-900 dark:text-white flex items-center gap-2">
+                        <h1 className="text-3xl font-extrabold text-zinc-900 dark:text-white flex items-center gap-2">
                             <Bookmark size={24} className="text-amber-400" fill="currentColor" />
-                            Saved Posts
+                            Saved
                         </h1>
                         <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">{posts.length} bookmarked post{posts.length !== 1 ? 's' : ''}</p>
                     </div>
                 </div>
 
                 {posts.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-20 text-zinc-400">
-                        <Bookmark size={48} className="mb-4 opacity-40" />
-                        <p className="text-lg font-medium">No saved posts yet</p>
-                        <p className="text-sm mt-1">Long-press a post in the feed to save it</p>
-                        <button
-                            onClick={() => router.push('/')}
-                            className="mt-6 px-5 py-2.5 bg-blue-600 text-white rounded-full text-sm font-semibold hover:bg-blue-700 transition-colors"
-                        >
-                            Browse Feed
-                        </button>
-                    </div>
+                    <EmptyState
+                        icon={<Bookmark size={28} />}
+                        title="Nothing saved yet"
+                        body="Tap the bookmark on a Kauch, or long-press it, to save it here."
+                        action={<button onClick={() => router.push('/')} className="h-11 px-5 rounded-full bg-blue-600 text-white text-sm font-bold shadow-glow">Open the feed</button>}
+                    />
                 ) : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <Stagger className="grid grid-cols-2 sm:grid-cols-3 gap-3" gap={0.04}>
                         {posts.map(post => {
                             const thumb = getThumbnail(post);
                             return (
+                                <StaggerItem key={post.id}>
                                 <div
-                                    key={post.id}
                                     onClick={() => router.push(`/kauch/post/${post.id}`)}
-                                    className="relative bg-zinc-100 dark:bg-zinc-900 rounded-xl overflow-hidden cursor-pointer group transition-all hover:scale-[1.02] aspect-[3/4]"
+                                    className="relative bg-zinc-100 dark:bg-zinc-900 rounded-2xl overflow-hidden cursor-pointer group transition-all duration-300 hover:-translate-y-1 hover:shadow-legacy-hover aspect-[3/4]"
                                 >
                                     {thumb ? (
                                         <Image src={thumb} alt="" fill sizes="(max-width: 768px) 50vw, 240px" className="object-cover" />
@@ -120,20 +119,21 @@ export default function BookmarksPage() {
                                         </div>
                                     )}
                                     {/* Overlay on hover */}
-                                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-end p-3">
-                                        <div className="opacity-0 group-hover:opacity-100 transition-opacity text-white text-xs font-medium truncate w-full">
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent flex items-end p-3 pb-8">
+                                        <div className="text-white text-xs font-bold truncate w-full">
                                             {post.kauch?.name || 'Kauch'}
                                         </div>
                                     </div>
                                     {/* Stats */}
                                     <div className="absolute bottom-2 left-2 flex items-center gap-3 text-white text-xs drop-shadow">
                                         <span>♥ {post.likes_count}</span>
-                                        <span className="text-amber-400">🔖 {post.bookmarks_count}</span>
+                                        <span className="text-amber-300">🔖 {post.bookmarks_count}</span>
                                     </div>
                                 </div>
+                                </StaggerItem>
                             );
                         })}
-                    </div>
+                    </Stagger>
                 )}
             </div>
         </div>

@@ -1,183 +1,121 @@
 "use client";
-import React, { useState, useEffect, useRef } from 'react';
-import { ArrowRight } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowRight, ShieldCheck, QrCode, ListTodo, Store } from 'lucide-react';
 
+/**
+ * Marketplace hero. Every slide describes something Kauchy actually does and
+ * links to a real page, instead of generic stock-photo promotions.
+ */
 const slides = [
-  {
-    id: 1,
-    tag: "Weekend Special",
-    tagColor: "bg-yellow-400 text-blue-900",
-    titleStart: "Upgrade Your",
-    titleHighlight: "Lifestyle Today",
-    titleHighlightGradient: "from-yellow-300 to-yellow-500",
-    description: "Discover millions of products with unbeatable prices. Fast shipping and guaranteed quality on all orders.",
-    buttonText: "Shop Now",
-    buttonColor: "bg-yellow-400 hover:bg-yellow-500 text-blue-900",
-    image: "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?q=80&w=2070&auto=format&fit=crop",
-    gradient: "from-blue-900 via-blue-800 to-blue-900"
-  },
-  {
-    id: 2,
-    tag: "New Arrivals",
-    tagColor: "bg-pink-500 text-white",
-    titleStart: "Discover the",
-    titleHighlight: "Latest Trends",
-    titleHighlightGradient: "from-pink-300 to-rose-300",
-    description: "Explore our brand new collection of fashion, electronics, and home essentials just added to the store.",
-    buttonText: "View Collection",
-    buttonColor: "bg-pink-500 hover:bg-pink-600 text-white",
-    image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?q=80&w=2070&auto=format&fit=crop",
-    gradient: "from-rose-900 via-purple-900 to-blue-900"
-  },
-  {
-    id: 3,
-    tag: "Flash Sale",
-    tagColor: "bg-red-500 text-white",
-    titleStart: "Up to 50% Off",
-    titleHighlight: "Top Electronics",
-    titleHighlightGradient: "from-red-300 to-orange-300",
-    description: "Limited time offer! Upgrade your tech gadgets and smart home devices. Best deals of the season.",
-    buttonText: "Grab Deals",
-    buttonColor: "bg-red-500 hover:bg-red-600 text-white",
-    image: "https://images.unsplash.com/photo-1498049794561-7780e7231661?q=80&w=2070&auto=format&fit=crop",
-    gradient: "from-zinc-900 via-slate-800 to-zinc-900"
-  }
+    {
+        tag: 'Your campus market',
+        title: ['Buy from students', 'who sell on your campus'],
+        body: 'Browse what vendors at your school are selling, then chat with them before you buy.',
+        cta: { label: 'Start browsing', href: '#products' },
+        icon: Store,
+    },
+    {
+        tag: 'Safe handover',
+        title: ['Pay with your wallet,', 'confirm with a QR scan'],
+        body: 'Top up with Paystack, check out in one tap, and scan the order QR when you meet the vendor.',
+        cta: { label: 'Open wallet', href: '/wallet' },
+        icon: QrCode,
+    },
+    {
+        tag: 'Can’t find it?',
+        title: ['Post a request.', 'Let vendors come to you.'],
+        body: 'Describe what you need and vendors on your campus can respond with an offer.',
+        cta: { label: 'Make a request', href: '/requests' },
+        icon: ListTodo,
+    },
 ];
 
 export default function HeroBanner() {
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [isSwiping, setIsSwiping] = useState(false);
-  const touchStartX = useRef(0);
-  const touchEndX = useRef(0);
+    const [i, setI] = useState(0);
+    const [paused, setPaused] = useState(false);
+    const reduce = useReducedMotion();
 
-  // Auto-play
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % slides.length);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, []);
+    useEffect(() => {
+        if (paused || reduce) return;
+        const t = setInterval(() => setI(p => (p + 1) % slides.length), 6000);
+        return () => clearInterval(t);
+    }, [paused, reduce]);
 
-  const handleTouchStart = (e: React.TouchEvent | React.MouseEvent) => {
-    setIsSwiping(true);
-    if ('touches' in e) {
-      touchStartX.current = e.touches[0].clientX;
-    } else {
-      touchStartX.current = (e as React.MouseEvent).clientX;
-    }
-  };
+    const s = slides[i];
+    const Icon = s.icon;
 
-  const handleTouchMove = (e: React.TouchEvent | React.MouseEvent) => {
-    if (!isSwiping) return;
-    if ('touches' in e) {
-      touchEndX.current = e.touches[0].clientX;
-    } else {
-      touchEndX.current = (e as React.MouseEvent).clientX;
-    }
-  };
-
-  const handleTouchEnd = () => {
-    if (!isSwiping) return;
-    setIsSwiping(false);
-    
-    // Only process if endX was recorded
-    if (touchEndX.current === 0) return;
-
-    const diff = touchStartX.current - touchEndX.current;
-
-    // Minimum swipe distance
-    if (Math.abs(diff) > 50) {
-      if (diff > 0) {
-        // Swipe left
-        setCurrentSlide((prev) => (prev + 1) % slides.length);
-      } else {
-        // Swipe right
-        setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length);
-      }
-    }
-    touchEndX.current = 0;
-  };
-
-  return (
-    <div 
-      className="relative w-full h-[220px] md:h-[400px] lg:h-[450px] rounded-2xl overflow-hidden mb-8 md:mb-12 shadow-md group cursor-grab active:cursor-grabbing transition-all duration-500 ring-1 ring-transparent hover:ring-blue-400/60 hover:shadow-[0_0_50px_rgba(59,130,246,0.4)]"
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
-      onMouseDown={handleTouchStart}
-      onMouseMove={handleTouchMove}
-      onMouseUp={handleTouchEnd}
-      onMouseLeave={handleTouchEnd}
-    >
-      <div 
-        className="flex h-full transition-transform duration-500 ease-in-out"
-        style={{ transform: `translateX(-${currentSlide * 100}%)` }}
-      >
-        {slides.map((slide, index) => (
-          <div key={slide.id} className="min-w-full h-full relative flex-shrink-0">
-            {/* Background Image / Gradient */}
-            <div className={`absolute inset-0 bg-gradient-to-r ${slide.gradient}`}>
-              <div 
-                className="absolute inset-0 opacity-20 mix-blend-overlay bg-cover bg-center transition-all duration-700 hover:scale-105" 
-                style={{ backgroundImage: `url('${slide.image}')` }}
-              />
+    return (
+        <section
+            className="relative overflow-hidden rounded-[1.75rem] brand-gradient text-white mb-8 min-h-[260px] sm:min-h-[300px]"
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            aria-roledescription="carousel"
+        >
+            {/* Ambient shapes echoing the logo's marigold squares */}
+            <motion.div
+                className="absolute -right-16 -top-16 w-72 h-72 rounded-full bg-blue-400/30 blur-3xl"
+                animate={reduce ? undefined : { scale: [1, 1.15, 1] }}
+                transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+            />
+            <motion.span
+                className="hidden sm:block absolute right-[12%] top-[18%] w-20 h-20 rounded-xl bg-amber-300 shadow-[0_20px_40px_rgba(255,219,92,0.35)]"
+                animate={reduce ? undefined : { y: [0, -10, 0], rotate: [0, 6, 0] }}
+                transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+            />
+            <motion.span
+                className="absolute right-5 top-5 sm:right-[24%] sm:top-auto sm:bottom-[14%] w-6 h-6 sm:w-12 sm:h-12 rounded-md sm:rounded-lg bg-amber-300/90"
+                animate={reduce ? undefined : { y: [0, 8, 0], rotate: [0, -8, 0] }}
+                transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut', delay: 0.6 }}
+            />
+            <div className="hidden sm:flex absolute right-[10%] bottom-[16%] w-24 h-24 rounded-3xl bg-white/10 backdrop-blur-md border border-white/20 items-center justify-center">
+                <AnimatePresence mode="wait">
+                    <motion.span key={i} initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.5, opacity: 0 }}>
+                        <Icon size={40} />
+                    </motion.span>
+                </AnimatePresence>
             </div>
 
-            {/* Decorative Circles */}
-            <div className="absolute top-0 right-0 -mt-20 -mr-20 w-64 h-64 bg-white/5 rounded-full blur-3xl pointer-events-none"></div>
-            <div className="absolute bottom-0 left-0 -mb-20 -ml-20 w-80 h-80 bg-white/10 rounded-full blur-3xl pointer-events-none"></div>
-
-            {/* Content */}
-            <div className="relative h-full flex flex-col justify-center px-6 md:px-16 lg:px-24 z-10 w-full select-none pointer-events-none">
-              <span className={`inline-block px-2 md:px-3 py-1 mb-2 md:mb-4 text-[10px] md:text-xs font-bold tracking-wider uppercase rounded-full w-fit ${slide.tagColor}`}>
-                {slide.tag}
-              </span>
-              <h1 className="text-2xl md:text-5xl lg:text-6xl font-extrabold text-white mb-2 md:mb-4 leading-tight max-w-2xl">
-                {slide.titleStart} <br className="hidden md:block" />
-                <span className={`text-transparent bg-clip-text bg-gradient-to-r ${slide.titleHighlightGradient}`}>
-                  {slide.titleHighlight}
-                </span>
-              </h1>
-              <p className="text-blue-50 text-xs md:text-xl mb-4 md:mb-8 max-w-xl line-clamp-2 md:line-clamp-none">
-                {slide.description}
-              </p>
-              
-              <button className={`flex items-center gap-2 font-bold py-2 md:py-3.5 px-6 md:px-8 text-sm md:text-base rounded-full w-fit transition-transform duration-300 hover:scale-105 shadow-md ${slide.buttonColor} pointer-events-auto`}>
-                {slide.buttonText}
-                <ArrowRight className="w-4 h-4 md:w-5 md:h-5 group-hover:translate-x-1 transition-transform" />
-              </button>
+            <div className="relative z-10 p-6 sm:p-10 max-w-xl">
+                <AnimatePresence mode="wait">
+                    <motion.div
+                        key={i}
+                        initial={{ opacity: 0, y: 16 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -12 }}
+                        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                    >
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold backdrop-blur">
+                            <ShieldCheck size={14} className="text-amber-300" /> {s.tag}
+                        </span>
+                        <h1 className="mt-4 text-3xl sm:text-[2.6rem] leading-[1.05] font-extrabold">
+                            {s.title[0]}
+                            <br />
+                            <span className="text-amber-300">{s.title[1]}</span>
+                        </h1>
+                        <p className="mt-3 text-sm sm:text-base text-white/80 max-w-md">{s.body}</p>
+                        <Link
+                            href={s.cta.href}
+                            className="group mt-6 inline-flex items-center gap-2 h-11 px-5 rounded-full bg-amber-300 text-[#14112b] text-sm font-bold hover:bg-white transition-colors"
+                        >
+                            {s.cta.label}
+                            <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
+                        </Link>
+                    </motion.div>
+                </AnimatePresence>
             </div>
-          </div>
-        ))}
-      </div>
 
-      {/* Pagination dots */}
-      <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-2 z-10 pointer-events-none">
-        {slides.map((_, idx) => (
-          <button
-            key={idx}
-            onClick={() => setCurrentSlide(idx)}
-            className={`h-1.5 rounded-full cursor-pointer transition-all duration-300 pointer-events-auto ${
-              currentSlide === idx ? "w-8 bg-yellow-400" : "w-2.5 bg-white/50 hover:bg-white/80"
-            }`}
-            aria-label={`Go to slide ${idx + 1}`}
-          />
-        ))}
-      </div>
-
-      {/* Left/Right controls (visible on hover) */}
-      <button 
-        onClick={(e) => { e.stopPropagation(); setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length); }}
-        className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/20 hover:bg-black/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 backdrop-blur-sm pointer-events-auto cursor-pointer"
-      >
-        <ArrowRight className="w-5 h-5 rotate-180" />
-      </button>
-      <button 
-        onClick={(e) => { e.stopPropagation(); setCurrentSlide((prev) => (prev + 1) % slides.length); }}
-        className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/20 hover:bg-black/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 backdrop-blur-sm pointer-events-auto cursor-pointer"
-      >
-        <ArrowRight className="w-5 h-5" />
-      </button>
-    </div>
-  );
+            <div className="absolute left-6 sm:left-10 bottom-5 z-10 flex gap-2">
+                {slides.map((_, n) => (
+                    <button key={n} onClick={() => setI(n)} aria-label={`Slide ${n + 1}`} className="h-1.5 rounded-full bg-white/30 overflow-hidden" style={{ width: n === i ? 32 : 12, transition: 'width .3s' }}>
+                        {n === i && !paused && !reduce && (
+                            <motion.span className="block h-full bg-white" initial={{ width: 0 }} animate={{ width: '100%' }} transition={{ duration: 6, ease: 'linear' }} />
+                        )}
+                        {n === i && (paused || reduce) && <span className="block h-full w-full bg-white" />}
+                    </button>
+                ))}
+            </div>
+        </section>
+    );
 }

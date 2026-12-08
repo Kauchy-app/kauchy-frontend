@@ -7,7 +7,10 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { formatNaira, formatNairaFixed } from '@/utils/formatCurrency';
-import { Menu } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { AlertTriangle, Check, ChevronLeft, MessageCircle, Package, ScanLine, ShoppingBag, Store, X } from 'lucide-react';
+import { useToast } from '@/context/ToastContext';
+import { EmptyState, Pressable, Skeleton, Stagger, StaggerItem } from '@/components/ui/motion';
 
 const QRScannerOverlay = dynamic(() => import('@/components/QRScannerOverlay'), { ssr: false });
 
@@ -24,7 +27,9 @@ function OrdersPageContent() {
     const [disputeOpen, setDisputeOpen] = useState(false);
     const [disputeMessage, setDisputeMessage] = useState('');
     const [disputeSubmitting, setDisputeSubmitting] = useState(false);
-    const sidebarRef = useRef<HTMLDivElement>(null);
+    const [filter, setFilter] = useState<'all' | 'buying' | 'selling'>('all');
+    const [confirmReject, setConfirmReject] = useState(false);
+    const { showToast } = useToast();
 
     const { user, loading: authLoading } = useAuth();
     const currentUserName = user?.user?.username || user?.username;
@@ -133,10 +138,11 @@ function OrdersPageContent() {
             if (response.ok) {
                 const result = await response.json();
                 // If rejected it might be deleted or set to expired, either way refresh list
+                showToast(action === 'accept' ? 'Order accepted' : 'Order rejected and buyer refunded', 'success');
                 fetchOrders();
             } else {
                 const errData = await response.json();
-                alert(errData.error || "Failed to respond to order");
+                showToast(errData.error || "Failed to respond to order", 'error');
             }
         } catch (error) {
             console.error("Error responding to order:", error);
@@ -147,6 +153,7 @@ function OrdersPageContent() {
 
     const handleOrderClick = async (order: any) => {
         setSelectedOrder(order);
+        setConfirmReject(false);
         setScanResult(null);
         setValidationStatus('idle');
         setValidationMessage(null);
@@ -241,7 +248,7 @@ function OrdersPageContent() {
     const handleSubmitDispute = async () => {
         const text = disputeMessage.trim();
         if (!text) return;
-        if (!user?.access) { alert('Please log in to raise a dispute.'); return; }
+        if (!user?.access) { showToast('Please log in to raise a dispute.', 'error'); return; }
         setDisputeSubmitting(true);
         try {
             const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/dispute/`, {
@@ -252,12 +259,12 @@ function OrdersPageContent() {
             if (res.ok) {
                 setDisputeOpen(false);
                 setDisputeMessage('');
-                alert('Your dispute has been submitted. Our team will review it shortly.');
+                showToast('Your report was sent. Our team will review it shortly.', 'success');
             } else {
-                alert('Failed to submit dispute. Please try again.');
+                showToast('Could not send your report. Please try again.', 'error');
             }
         } catch (e) {
-            alert('Network error. Please try again.');
+            showToast('Network error. Please try again.', 'error');
         } finally {
             setDisputeSubmitting(false);
         }
@@ -265,382 +272,299 @@ function OrdersPageContent() {
 
     if (!user) return <AuthWall reason="view your orders" loading={authLoading} />;
 
+    const isDone = (st: string) => st === 'completed' || st === 'successful';
+    const isFailed = (st: string) => ['expired', 'rejected', 'cancelled', 'canceled', 'failed', 'refunded'].includes((st || '').toLowerCase());
+    const statusStyle = (st: string) =>
+        isDone(st) ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+            : isFailed(st) ? 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300'
+                : st === 'pending' ? 'bg-amber-100 text-amber-800 dark:bg-amber-300/15 dark:text-amber-200'
+                    : 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-200';
+
+    const visibleOrders = orders.filter(o => {
+        if (filter === 'buying') return o.buyer_username === currentUserName;
+        if (filter === 'selling') return o.vendor_username === currentUserName;
+        return true;
+    });
+    const hasSelling = orders.some(o => o.vendor_username === currentUserName);
+
+    const sel = selectedOrder;
+    const iAmVendor = !!sel && !!currentUserName && sel.vendor_username === currentUserName;
+    const iAmBuyer = !!sel && !!currentUserName && sel.buyer_username === currentUserName;
+
+    // Timeline: placed → vendor accepted → collected (QR verified)
+    const timeline = sel ? (() => {
+        const st = (sel.status || '').toLowerCase();
+        const failed = isFailed(st);
+        const done = isDone(st);
+        const accepted = done || (!failed && st !== 'pending');
+        return [
+            { label: 'Order placed', sub: new Date(sel.created_at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' }), state: 'done' as const },
+            { label: failed ? `Order ${st}` : 'Vendor accepts', sub: failed ? 'The buyer is refunded to their wallet' : iAmVendor ? 'Accept or reject below' : 'Waiting for the vendor to confirm', state: failed ? 'failed' as const : accepted ? 'done' as const : 'current' as const },
+            { label: 'Handover & QR scan', sub: iAmVendor ? 'Show your QR to the buyer when you meet' : 'Scan the vendor’s QR when you collect', state: failed ? 'idle' as const : done ? 'done' as const : accepted ? 'current' as const : 'idle' as const },
+            { label: 'Completed', sub: 'Payment released to the vendor', state: done ? 'done' as const : 'idle' as const },
+        ];
+    })() : [];
+
+    const card = 'w-full rounded-[1.5rem] bg-white dark:bg-white/[0.04] border border-black/5 dark:border-white/10 shadow-legacy-card';
+
     return (
-        <div className="h-full flex overflow-hidden relative lg:grid lg:grid-cols-[320px_1fr] bg-[#f4f6fa] dark:bg-zinc-950">
-
-            {/* Mobile Overlay */}
-            {isSidebarOpen && (
-                <div
-                    className="fixed inset-0 top-[70px] bg-black/40 z-40 lg:hidden"
-                    onClick={() => setIsSidebarOpen(false)}
-                />
-            )}
-
-            {/* Sidebar */}
-            <div
-                ref={sidebarRef}
-                className={`fixed inset-y-0 left-0 top-[70px] bottom-0 w-[300px] sm:w-[85vw] sm:max-w-[320px] bg-white dark:bg-zinc-900 border-r border-[#e5e7eb] dark:border-zinc-800 z-50 transition-transform duration-300 lg:relative lg:w-full lg:inset-auto lg:transform-none lg:z-0 lg:flex lg:flex-col lg:h-full ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
-            >
-                <div className="p-4 border-b border-[#e5e7eb] dark:border-zinc-800 bg-white dark:bg-zinc-900 shrink-0 flex justify-between items-center">
-                    <h2 className="text-lg font-semibold text-[#1d1d1d] dark:text-white">Orders</h2>
-                    <button onClick={() => setIsSidebarOpen(false)} className="lg:hidden text-[#4b4b4b] dark:text-zinc-400 hover:text-[#1d1d1d]">
-                        ✕
-                    </button>
+        <div className="h-full flex overflow-hidden relative lg:grid lg:grid-cols-[360px_1fr] chat-bg">
+            {/* List */}
+            <aside className={`${sel ? 'hidden lg:flex' : 'flex'} flex-col h-full w-full lg:border-r border-black/5 dark:border-white/10 bg-white/60 dark:bg-white/[0.02] backdrop-blur-xl`}>
+                <div className="px-4 pt-5 pb-3 shrink-0">
+                    <h1 className="text-2xl font-extrabold text-zinc-900 dark:text-white">Orders</h1>
+                    <div className="mt-3 flex gap-1 p-1 rounded-full bg-black/5 dark:bg-white/5 w-fit">
+                        {(['all', 'buying', ...(hasSelling ? ['selling'] : [])] as const).map(f => (
+                            <button key={f} onClick={() => setFilter(f as any)} className={`relative h-8 px-4 rounded-full text-xs font-bold capitalize ${filter === f ? 'text-white' : 'text-zinc-600 dark:text-zinc-300'}`}>
+                                {filter === f && <motion.span layoutId="orders-filter" className="absolute inset-0 rounded-full bg-blue-600" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
+                                <span className="relative">{f}</span>
+                            </button>
+                        ))}
+                    </div>
                 </div>
-                <div className="flex-1 overflow-y-auto">
-                    {loading ? (
-                        <div className="p-4 text-center text-[#4b4b4b] dark:text-zinc-400">Loading orders...</div>
-                    ) : orders.length === 0 ? (
-                        <div className="p-4 text-center text-[#4b4b4b] dark:text-zinc-400">No orders found.</div>
+                <div className="flex-1 overflow-y-auto px-3 pb-24 lg:pb-4 custom-scrollbar">
+                    {loading && orders.length === 0 ? (
+                        Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-[84px] mb-2 rounded-2xl" />)
+                    ) : visibleOrders.length === 0 ? (
+                        <EmptyState icon={<Package size={28} />} title="No orders yet" body="When you check out, your orders show up here." action={<Link href="/marketplace" className="inline-flex h-10 items-center px-5 rounded-full bg-blue-600 text-white text-sm font-bold">Browse market</Link>} />
                     ) : (
-                        orders.map(order => (
-                            <div
-                                key={order.id}
-                                className={`p-4 border-b border-zinc-100 dark:border-zinc-800 cursor-pointer transition-colors duration-200 hover:bg-[#f4f6fa] dark:hover:bg-zinc-800! ${selectedOrder?.id === order.id ? 'bg-[#f4f6fa] dark:bg-zinc-950 border-l-[3px] border-l-[#1c6ef2]' : ''}`}
-                                onClick={() => handleOrderClick(order)}
-                            >
-                                <div className="flex justify-between mb-1.5 items-center">
-                                    <div className="flex items-center gap-2">
-                                        {!order.is_read && (
-                                            <div className="w-2 h-2 rounded-full bg-[#1c6ef2]"></div>
-                                        )}
-                                        <span className={`font-semibold text-sm ${!order.is_read ? 'text-[#1d1d1d] dark:text-white' : 'text-zinc-600 dark:text-zinc-300'}`}>{order.id}</span>
-                                    </div>
-                                    <span className="text-[11px] text-[#4b4b4b] dark:text-zinc-400">{new Date(order.created_at).toLocaleDateString()}</span>
-                                </div>
-                                <div className="text-xs text-[#4b4b4b] dark:text-zinc-400 mb-2 leading-snug">
-                                    <div className="truncate">Buyer: {order.buyer_username}</div>
-                                    <div className="truncate">Vendor: {order.vendor_username}</div>
-                                </div>
-                                <span
-                                    className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${order.status === 'pending' ? 'bg-[#fff3cd] text-[#856404]' :
-                                        (order.status === 'successful' || order.status === 'completed') ? 'bg-[#d4edda] text-[#155724]' :
-                                            'bg-[#f8d7da] text-[#721c24]'
-                                        }`}
-                                >
-                                    {order.status}
-                                </span>
-                            </div>
-                        ))
+                        <Stagger gap={0.03} className="flex flex-col gap-2">
+                            {visibleOrders.map(order => {
+                                const active = sel?.id === order.id;
+                                const selling = order.vendor_username === currentUserName;
+                                return (
+                                    <StaggerItem key={order.id}>
+                                        <button
+                                            onClick={() => handleOrderClick(order)}
+                                            className={`relative w-full text-left p-3.5 rounded-2xl transition-colors ${active ? 'bg-blue-600 text-white shadow-glow' : 'bg-white dark:bg-white/[0.04] hover:bg-blue-50 dark:hover:bg-white/[0.07] border border-black/5 dark:border-white/10'}`}
+                                        >
+                                            <div className="flex items-center gap-3">
+                                                <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${active ? 'bg-white/15' : selling ? 'bg-amber-100 dark:bg-amber-300/15 text-amber-700 dark:text-amber-200' : 'bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-300'}`}>
+                                                    {selling ? <Store size={18} /> : <ShoppingBag size={18} />}
+                                                </span>
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="flex items-center gap-2">
+                                                        {!order.is_read && <span className={`w-2 h-2 rounded-full ${active ? 'bg-amber-300' : 'bg-blue-600'}`} />}
+                                                        <span className="text-sm font-bold truncate">{selling ? `To @${order.buyer_username}` : `From @${order.vendor_username}`}</span>
+                                                    </div>
+                                                    <p className={`text-xs truncate ${active ? 'text-white/75' : 'text-zinc-500 dark:text-zinc-400'}`}>#{order.id} · {new Date(order.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}</p>
+                                                </div>
+                                                <div className="text-right shrink-0">
+                                                    <p className="text-sm font-extrabold tabular-nums">{formatNaira(order.amount)}</p>
+                                                    <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${active ? 'bg-white/20 text-white' : statusStyle(order.status)}`}>{order.status}</span>
+                                                </div>
+                                            </div>
+                                        </button>
+                                    </StaggerItem>
+                                );
+                            })}
+                        </Stagger>
                     )}
                 </div>
-            </div>
+            </aside>
 
-            {/* Main Content Area */}
-            <div className="flex-1 bg-[#f4f6fa] dark:bg-zinc-950 h-full overflow-hidden flex flex-col w-full relative">
-                {/* Mobile Sidebar Toggle Button (Visible when sidebar is closed).
-                    Fixed just below the 70px top nav with a contrasting fill + border so
-                    it stays visible against the near-black dark page background. */}
-                {!isSidebarOpen && (
-                    <button
-                        onClick={toggleSidebar}
-                        className="fixed top-[82px] left-3 z-[60] p-2.5 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-600 rounded-lg shadow-md lg:hidden text-[#1d1d1d] dark:text-white hover:bg-zinc-50 dark:hover:bg-zinc-700 active:scale-95 transition-all"
-                        aria-label="Open orders list"
-                    >
-                        <Menu size={22} />
-                    </button>
-                )}
-
-                {selectedOrder ? (
-                    <div className="flex flex-col h-full bg-white dark:bg-zinc-900 pt-16 lg:pt-0"> {/* Adjusted top padding for mobile toggle space */}
-                        {/* Header */}
-                        <div className="flex justify-between items-center p-4 sm:p-6 border-b border-[#e5e7eb] dark:border-zinc-800 bg-white dark:bg-zinc-900 shrink-0">
-                            <div className="flex items-center gap-3">
-                                <button onClick={toggleSidebar} aria-label="Open orders list" className="lg:hidden text-[#1d1d1d] dark:text-white mr-2"><Menu size={22} /></button>
-                                <h2 className="text-xl font-bold text-[#1d1d1d] dark:text-white">Order Details</h2>
+            {/* Detail */}
+            <section className={`${sel ? 'flex' : 'hidden lg:flex'} flex-col h-full w-full overflow-hidden`}>
+                {sel ? (
+                    <>
+                        <header className="flex items-center gap-3 px-4 sm:px-6 py-4 shrink-0 border-b border-black/5 dark:border-white/10 glass">
+                            <button onClick={() => setSelectedOrder(null)} className="lg:hidden w-9 h-9 -ml-1 rounded-full flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10" aria-label="Back to orders"><ChevronLeft size={22} /></button>
+                            <div className="flex-1 min-w-0">
+                                <h2 className="text-lg font-extrabold text-zinc-900 dark:text-white truncate">Order #{sel.id}</h2>
+                                <p className="text-xs text-zinc-500 dark:text-zinc-400">{iAmVendor ? `You’re selling to @${sel.buyer_username}` : `You’re buying from @${sel.vendor_username}`}</p>
                             </div>
-                            <span
-                                className={`px-2.5 py-1 rounded-full text-xs font-semibold uppercase ${selectedOrder.status === 'pending' ? 'bg-[#fff3cd] text-[#856404]' :
-                                    selectedOrder.status === 'successful' ? 'bg-[#d4edda] text-[#155724]' :
-                                        'bg-[#f8d7da] text-[#721c24]'
-                                    }`}
-                            >
-                                {selectedOrder.status}
-                            </span>
-                        </div>
+                            <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${statusStyle(sel.status)}`}>{sel.status}</span>
+                        </header>
 
-                        {/* Scrollable Content */}
-                        <div className="flex-1 overflow-y-auto p-4 sm:p-6 pb-24 flex flex-col items-center gap-6 sm:gap-8">
-
-                            {/* Order Info Card */}
-                            <div className="w-full max-w-[600px] bg-[#f4f6fa] dark:bg-zinc-950 p-5 rounded-xl border border-[#e5e7eb] dark:border-zinc-800">
-                                <h3 className="text-base font-semibold text-[#1d1d1d] dark:text-white border-b border-zinc-300 dark:border-zinc-700 pb-2 mb-4">Order Info</h3>
-                                <div className="flex justify-between mb-3 text-sm">
-                                    <span className="font-medium text-[#4b4b4b] dark:text-zinc-400">Order ID</span>
-                                    <span className="font-semibold text-[#1d1d1d] dark:text-white">{selectedOrder.id}</span>
-                                </div>
-                                <div className="flex justify-between mb-3 text-sm">
-                                    <span className="font-medium text-[#4b4b4b] dark:text-zinc-400">Date</span>
-                                    <span className="font-semibold text-[#1d1d1d] dark:text-white">{new Date(selectedOrder.created_at).toLocaleString()}</span>
-                                </div>
-                                <div className="flex justify-between mb-3 text-sm">
-                                    <span className="font-medium text-[#4b4b4b] dark:text-zinc-400">Total Amount</span>
-                                    <span className="font-semibold text-[#1d1d1d] dark:text-white">{formatNairaFixed(selectedOrder.amount)}</span>
-                                </div>
-                            </div>
-
-                            {/* Items Card */}
-                            {selectedOrder.items && selectedOrder.items.length > 0 && (
-                                <div className="w-full max-w-[600px] bg-[#f4f6fa] dark:bg-zinc-950 p-5 rounded-xl border border-[#e5e7eb] dark:border-zinc-800">
-                                    <h3 className="text-base font-semibold text-[#1d1d1d] dark:text-white border-b border-zinc-300 dark:border-zinc-700 pb-2 mb-4">Items Ordered</h3>
-                                    <div className="space-y-3">
-                                        {selectedOrder.items.map((item: any) => (
-                                            <div key={item.id} className="flex justify-between text-sm">
-                                                <div className="flex gap-2 items-center">
-                                                    <span className="font-medium text-[#1d1d1d] dark:text-white">{item.quantity}x</span>
-                                                    <Link 
-                                                        href={`/feed?type=product&id=${item.product}`} 
-                                                        className="text-[#1c6ef2] hover:underline"
+                        <div className="flex-1 overflow-y-auto custom-scrollbar">
+                            <motion.div key={sel.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                                className="max-w-[980px] mx-auto p-4 sm:p-6 pb-28 grid gap-5 lg:grid-cols-[1fr_340px] items-start">
+                                <div className="flex flex-col gap-5">
+                                    {/* Timeline */}
+                                    <div className={`${card} p-5`}>
+                                        <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-500 mb-4">Progress</h3>
+                                        <ol className="relative">
+                                            {timeline.map((t, i) => (
+                                                <li key={i} className="relative flex gap-4 pb-5 last:pb-0">
+                                                    {i < timeline.length - 1 && (
+                                                        <span className="absolute left-[15px] top-8 bottom-0 w-0.5 bg-zinc-200 dark:bg-zinc-700 overflow-hidden">
+                                                            <motion.span className="block w-full bg-blue-600" initial={{ height: 0 }} animate={{ height: t.state === 'done' ? '100%' : 0 }} transition={{ delay: 0.15 + i * 0.15, duration: 0.4 }} />
+                                                        </span>
+                                                    )}
+                                                    <motion.span
+                                                        initial={{ scale: 0.5, opacity: 0 }}
+                                                        animate={{ scale: 1, opacity: 1 }}
+                                                        transition={{ delay: i * 0.12, type: 'spring', stiffness: 400, damping: 20 }}
+                                                        className={`relative z-10 w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${t.state === 'done' ? 'bg-blue-600 text-white' : t.state === 'failed' ? 'bg-red-500 text-white' : t.state === 'current' ? 'bg-amber-300 text-[#14112b]' : 'bg-zinc-100 dark:bg-white/10 text-zinc-400'}`}
                                                     >
-                                                        {item.product_name}
-                                                    </Link>
-                                                </div>
-                                                <span className="font-semibold text-[#1d1d1d] dark:text-white">{formatNaira(item.price)}</span>
+                                                        {t.state === 'done' ? <Check size={16} strokeWidth={3} /> : t.state === 'failed' ? <X size={16} strokeWidth={3} /> : <span className="text-xs font-bold">{i + 1}</span>}
+                                                        {t.state === 'current' && <span className="absolute inset-0 rounded-full bg-amber-300 animate-ping opacity-40" />}
+                                                    </motion.span>
+                                                    <div className="pt-1">
+                                                        <p className={`text-sm font-bold ${t.state === 'idle' ? 'text-zinc-400' : 'text-zinc-900 dark:text-white'}`}>{t.label}</p>
+                                                        <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{t.sub}</p>
+                                                    </div>
+                                                </li>
+                                            ))}
+                                        </ol>
+
+                                        {iAmVendor && sel.status === 'pending' && (
+                                            <div className="mt-5 pt-5 border-t border-black/5 dark:border-white/10">
+                                                {confirmReject ? (
+                                                    <div className="rounded-2xl bg-red-50 dark:bg-red-500/10 p-4">
+                                                        <p className="text-sm font-semibold text-red-700 dark:text-red-300">Reject this order?</p>
+                                                        <p className="text-xs text-red-700/80 dark:text-red-300/80 mt-1">The buyer will be refunded and the stock returned.</p>
+                                                        <div className="flex gap-2 mt-3">
+                                                            <button onClick={() => setConfirmReject(false)} className="flex-1 h-10 rounded-full bg-white dark:bg-white/10 text-sm font-bold">Keep order</button>
+                                                            <button onClick={() => { setConfirmReject(false); handleVendorResponse(sel.id, 'reject'); }} className="flex-1 h-10 rounded-full bg-red-600 text-white text-sm font-bold">Reject</button>
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <div className="flex gap-2">
+                                                        <Pressable onClick={() => handleVendorResponse(sel.id, 'accept')} className="flex-1 h-11 rounded-full bg-blue-600 text-white text-sm font-bold shadow-glow flex items-center justify-center gap-2"><Check size={16} strokeWidth={3} /> Accept order</Pressable>
+                                                        <button onClick={() => setConfirmReject(true)} className="h-11 px-5 rounded-full text-sm font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10">Reject</button>
+                                                    </div>
+                                                )}
                                             </div>
+                                        )}
+                                    </div>
+
+                                    {/* Items */}
+                                    <div className={`${card} p-5`}>
+                                        <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-500 mb-3">Items</h3>
+                                        {(sel.items || []).map((item: any) => (
+                                            <Link key={item.id} href={`/feed?type=product&id=${item.product}`} className="flex items-center justify-between gap-3 py-2.5 border-t first:border-t-0 border-black/5 dark:border-white/[0.06] group">
+                                                <span className="flex items-center gap-3 min-w-0">
+                                                    <span className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-200 text-xs font-bold flex items-center justify-center shrink-0">{item.quantity}×</span>
+                                                    <span className="text-sm font-semibold text-zinc-800 dark:text-zinc-100 truncate group-hover:text-blue-700 dark:group-hover:text-blue-300">{item.product_name}</span>
+                                                </span>
+                                                <span className="text-sm font-bold tabular-nums">{formatNaira(item.price)}</span>
+                                            </Link>
                                         ))}
+                                        <div className="flex justify-between pt-3 mt-2 border-t border-black/10 dark:border-white/10">
+                                            <span className="text-sm font-semibold text-zinc-500">Total</span>
+                                            <span className="text-lg font-extrabold tabular-nums">{formatNairaFixed(sel.amount)}</span>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex flex-wrap gap-2">
+                                        <Link href={`/chat`} className="h-10 px-4 rounded-full bg-white dark:bg-white/5 border border-black/5 dark:border-white/10 text-sm font-semibold flex items-center gap-2"><MessageCircle size={16} /> Messages</Link>
+                                        <button onClick={() => { setDisputeMessage(''); setDisputeOpen(true); }} className="h-10 px-4 rounded-full text-sm font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 flex items-center gap-2"><AlertTriangle size={16} /> Report a problem</button>
                                     </div>
                                 </div>
-                            )}
 
-                            {/* Parties Card */}
-                            <div className="w-full max-w-[600px] bg-[#f4f6fa] dark:bg-zinc-950 p-5 rounded-xl border border-[#e5e7eb] dark:border-zinc-800">
-                                <h3 className="text-base font-semibold text-[#1d1d1d] dark:text-white border-b border-zinc-300 dark:border-zinc-700 pb-2 mb-4">Parties</h3>
-                                <div className="flex justify-between mb-3 text-sm">
-                                    <span className="font-medium text-[#4b4b4b] dark:text-zinc-400">Buyer</span>
-                                    <span className="font-semibold text-[#1d1d1d] dark:text-white">{selectedOrder.buyer_username}</span>
-                                </div>
-                                <div className="flex justify-between mb-3 text-sm">
-                                    <span className="font-medium text-[#4b4b4b] dark:text-zinc-400">Vendor</span>
-                                    <span className="font-semibold text-[#1d1d1d] dark:text-white">{selectedOrder.vendor_username}</span>
-                                </div>
-                            </div>
+                                {/* Handover panel */}
+                                <div className={`${card} p-5 lg:sticky lg:top-4 order-first lg:order-none`}>
+                                    <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-500 mb-1">Handover</h3>
+                                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-4">{iAmVendor ? 'Let the buyer scan this when they collect.' : iAmBuyer ? 'Scan the vendor’s code when you collect your item.' : 'Verify this order with its QR code.'}</p>
 
-                            {/* QR/Camera Section */}
-                            <div className="flex flex-col items-center w-full max-w-[400px]">
-                                <div className="flex bg-[#f4f6fa] dark:bg-zinc-950 p-1 rounded-lg mb-4 w-full justify-center gap-1 border border-[#e5e7eb] dark:border-zinc-800">
-                                    {(!currentUserName || selectedOrder.buyer_username !== currentUserName) && (
-                                        <button
-                                            className={`px-6 py-2 rounded-lg text-sm font-semibold transition-all ${activeTab === 'qrcode' ? 'bg-white dark:bg-zinc-900 text-[#1c6ef2] shadow-sm' : 'text-[#4b4b4b] dark:text-zinc-400 hover:bg-white/50'}`}
-                                            onClick={() => setActiveTab('qrcode')}
-                                        >
-                                            QR Code
-                                        </button>
-                                    )}
-                                    {(!currentUserName || selectedOrder.vendor_username !== currentUserName) && (
-                                        <button
-                                            className={`px-6 py-2 rounded-lg text-sm font-semibold transition-all ${activeTab === 'camera' ? 'bg-white dark:bg-zinc-900 text-[#1c6ef2] shadow-sm' : 'text-[#4b4b4b] dark:text-zinc-400 hover:bg-white/50'}`}
-                                            onClick={() => setActiveTab('camera')}
-                                        >
-                                            Scan Camera
-                                        </button>
-                                    )}
-                                </div>
-
-                                <div className="w-full max-w-[300px] aspect-square bg-[#f4f6fa] dark:bg-zinc-950 rounded-2xl border-2 border-dashed border-zinc-300 dark:border-zinc-700 flex flex-col items-center justify-center relative p-5">
-                                    {activeTab === 'qrcode' ? (
-                                        (selectedOrder.status === 'completed' || selectedOrder.status === 'expired') ? (
-                                            <div className="flex flex-col items-center justify-center gap-3 w-full h-full text-center animate-fadeIn">
-                                                <div className={`w-16 h-16 rounded-full flex items-center justify-center ${selectedOrder.status === 'completed' ? 'bg-[#34D399]/10' : 'bg-red-100 dark:bg-red-900/20'}`}>
-                                                    {selectedOrder.status === 'completed' ? (
-                                                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#34D399" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                                            <polyline points="20 6 9 17 4 12" />
-                                                        </svg>
-                                                    ) : (
-                                                        <span className="text-3xl text-red-500">✕</span>
-                                                    )}
-                                                </div>
-                                                <p className="text-sm font-semibold text-[#1d1d1d] dark:text-white">
-                                                    {selectedOrder.status === 'completed' ? 'Order Completed' : 'Order Expired'}
-                                                </p>
-                                                <p className="text-xs text-[#4b4b4b] dark:text-zinc-400 max-w-[220px]">
-                                                    {selectedOrder.status === 'completed'
-                                                        ? 'This order has been scanned and verified. Payment has been released.'
-                                                        : 'This order expired and the buyer was refunded.'}
-                                                </p>
-                                            </div>
-                                        ) : (
-                                            <div className="flex flex-col items-center animate-fadeIn w-full h-full">
-                                                <div className="relative w-full max-w-[200px] aspect-square bg-white rounded-xl p-2 flex items-center justify-center">
-                                                    <Image
-                                                        src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(JSON.stringify({ id: selectedOrder.id, status: selectedOrder.status }))}`}
-                                                        alt="QR Code"
-                                                        fill
-                                                        sizes="200px"
-                                                        className="object-contain p-2"
-                                                    />
-                                                </div>
-                                                <p className="text-xs text-[#4b4b4b] dark:text-zinc-400 mt-4 text-center">Scan this code to verify</p>
-                                            </div>
-                                        )
-                                    ) : (
-                                        <div className="flex flex-col items-center gap-4 text-[#4b4b4b] dark:text-zinc-400 animate-fadeIn w-full h-full justify-center">
-                                            {scanResult ? (
-                                                <>
-                                                    {validationStatus === 'loading' ? (
-                                                        <>
-                                                            <div className="w-14 h-14 border-4 border-zinc-200 dark:border-zinc-800 border-t-[#1c6ef2] rounded-full animate-spin mb-2"></div>
-                                                            <p className="text-sm font-semibold text-[#1d1d1d] dark:text-white">Validating...</p>
-                                                            <p className="text-xs text-[#4b4b4b] dark:text-zinc-400 text-center mt-1">{validationMessage}</p>
-                                                        </>
-                                                    ) : validationStatus === 'success' ? (
-                                                        <>
-                                                            <div className="w-14 h-14 rounded-full bg-[#34D399]/10 flex items-center justify-center mb-2">
-                                                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#34D399" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                                                    <polyline points="20 6 9 17 4 12" />
-                                                                </svg>
-                                                            </div>
-                                                            <p className="text-sm font-semibold text-[#155724]">Validation Successful!</p>
-                                                            <p className="text-xs text-[#4b4b4b] dark:text-zinc-400 text-center max-w-[220px] mt-1">{validationMessage}</p>
-                                                            <button
-                                                                onClick={() => { setScanResult(null); setValidationStatus('idle'); setIsScannerOpen(true); }}
-                                                                className="text-[#1c6ef2] text-xs font-semibold hover:underline mt-4"
-                                                            >
-                                                                Scan Another Code
-                                                            </button>
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                            <div className="w-14 h-14 rounded-full bg-red-100 dark:bg-red-900/20 flex items-center justify-center mb-2">
-                                                                <span className="text-3xl text-red-500">✕</span>
-                                                            </div>
-                                                            <p className="text-sm font-semibold text-red-600">Validation Failed</p>
-                                                            <p className="text-xs text-[#4b4b4b] dark:text-zinc-400 text-center max-w-[220px] mt-1">{validationMessage}</p>
-                                                            <button
-                                                                onClick={() => { setScanResult(null); setValidationStatus('idle'); setIsScannerOpen(true); }}
-                                                                className="text-[#1c6ef2] text-xs font-semibold hover:underline mt-4"
-                                                            >
-                                                                Try Again
-                                                            </button>
-                                                        </>
-                                                    )}
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#1c6ef2]/10 to-[#34D399]/10 flex items-center justify-center">
-                                                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1c6ef2" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                                            <rect x="2" y="2" width="8" height="8" rx="1" />
-                                                            <rect x="14" y="2" width="8" height="8" rx="1" />
-                                                            <rect x="2" y="14" width="8" height="8" rx="1" />
-                                                            <rect x="14" y="14" width="4" height="4" rx="0.5" />
-                                                            <line x1="22" y1="14" x2="22" y2="22" />
-                                                            <line x1="14" y1="22" x2="22" y2="22" />
-                                                        </svg>
-                                                    </div>
-                                                    <p className="text-sm font-semibold text-[#1d1d1d] dark:text-white">Scan QR Code</p>
-                                                    <p className="text-xs text-[#4b4b4b] dark:text-zinc-400 text-center">Open the scanner to verify this order</p>
-                                                    <button
-                                                        onClick={() => setIsScannerOpen(true)}
-                                                        className="bg-[#1c6ef2] text-white px-6 py-2.5 rounded-xl text-sm font-semibold hover:shadow-md hover:shadow-[#1c6ef2]/25 transition-all active:scale-95 flex items-center gap-2"
-                                                    >
-                                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-                                                        </svg>
-                                                        Start Scanning
-                                                    </button>
-                                                </>
-                                            )}
+                                    {!iAmBuyer && !iAmVendor && (
+                                        <div className="flex p-1 rounded-full bg-black/5 dark:bg-white/5 mb-4">
+                                            {(['qrcode', 'camera'] as const).map(tab => (
+                                                <button key={tab} onClick={() => setActiveTab(tab)} className={`relative flex-1 h-8 rounded-full text-xs font-bold ${activeTab === tab ? 'text-white' : 'text-zinc-600 dark:text-zinc-300'}`}>
+                                                    {activeTab === tab && <motion.span layoutId="qr-tab" className="absolute inset-0 rounded-full bg-blue-600" />}
+                                                    <span className="relative">{tab === 'qrcode' ? 'Show QR' : 'Scan'}</span>
+                                                </button>
+                                            ))}
                                         </div>
                                     )}
-                                </div>
 
-                                {/* Vendor Respond Buttons */}
-                                {currentUserName && selectedOrder.vendor_username === currentUserName && selectedOrder.status === 'pending' && (
-                                    <div className="flex flex-col items-center w-full max-w-[400px] mt-6 gap-3 pt-6 border-t border-zinc-200 dark:border-zinc-800">
-                                        <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-2 font-medium">Respond to this Order:</p>
-                                        <button
-                                            onClick={() => handleVendorResponse(selectedOrder.id, 'accept')}
-                                            className="w-full bg-[#1c6ef2] text-white px-6 py-3 rounded-xl text-sm font-semibold hover:shadow-md hover:shadow-[#1c6ef2]/25 transition-all active:scale-95 flex items-center justify-center gap-2"
-                                        >
-                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                                <polyline points="20 6 9 17 4 12" />
-                                            </svg>
-                                            Accept Order
-                                        </button>
-                                        <button
-                                            onClick={() => {
-                                                if (window.confirm("Are you sure you want to reject this order? The buyer will be refunded and stock returned.")) {
-                                                    handleVendorResponse(selectedOrder.id, 'reject');
-                                                }
-                                            }}
-                                            className="w-full bg-white dark:bg-zinc-900 border border-red-200 text-red-600 px-6 py-3 rounded-xl text-sm font-semibold hover:bg-red-50 transition-all active:scale-95 flex items-center justify-center gap-2"
-                                        >
-                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                                <line x1="18" y1="6" x2="6" y2="18" />
-                                                <line x1="6" y1="6" x2="18" y2="18" />
-                                            </svg>
-                                            Reject Order
-                                        </button>
+                                    <div className="aspect-square w-full max-w-[280px] mx-auto rounded-[1.25rem] bg-zinc-50 dark:bg-black/30 flex flex-col items-center justify-center p-5 text-center relative overflow-hidden">
+                                        {isDone(sel.status) || isFailed(sel.status) ? (
+                                            <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="flex flex-col items-center gap-3">
+                                                <span className={`w-16 h-16 rounded-full flex items-center justify-center text-white ${isDone(sel.status) ? 'bg-emerald-500' : 'bg-red-500'}`}>
+                                                    {isDone(sel.status) ? <Check size={30} strokeWidth={3} /> : <X size={30} strokeWidth={3} />}
+                                                </span>
+                                                <p className="text-sm font-bold">{isDone(sel.status) ? 'Handover verified' : `Order ${sel.status}`}</p>
+                                                <p className="text-xs text-zinc-500 max-w-[220px]">{isDone(sel.status) ? 'Payment has been released to the vendor.' : 'The buyer was refunded to their wallet.'}</p>
+                                            </motion.div>
+                                        ) : activeTab === 'qrcode' ? (
+                                            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="relative w-full h-full bg-white rounded-2xl p-3">
+                                                <Image
+                                                    src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(JSON.stringify({ id: sel.id, status: sel.status }))}`}
+                                                    alt="Order QR code"
+                                                    fill
+                                                    sizes="280px"
+                                                    className="object-contain p-3"
+                                                />
+                                                {['tl', 'tr', 'bl', 'br'].map(c => (
+                                                    <span key={c} className={`absolute w-6 h-6 border-blue-600 ${c === 'tl' ? 'top-0 left-0 border-t-4 border-l-4 rounded-tl-xl' : c === 'tr' ? 'top-0 right-0 border-t-4 border-r-4 rounded-tr-xl' : c === 'bl' ? 'bottom-0 left-0 border-b-4 border-l-4 rounded-bl-xl' : 'bottom-0 right-0 border-b-4 border-r-4 rounded-br-xl'}`} />
+                                                ))}
+                                            </motion.div>
+                                        ) : scanResult ? (
+                                            validationStatus === 'loading' ? (
+                                                <div className="flex flex-col items-center gap-3">
+                                                    <motion.span className="w-12 h-12 rounded-2xl brand-gradient" animate={{ rotate: 360 }} transition={{ duration: 1.2, repeat: Infinity, ease: 'linear' }} />
+                                                    <p className="text-sm font-bold">Checking code…</p>
+                                                </div>
+                                            ) : (
+                                                <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="flex flex-col items-center gap-3">
+                                                    <span className={`w-16 h-16 rounded-full flex items-center justify-center text-white ${validationStatus === 'success' ? 'bg-emerald-500' : 'bg-red-500'}`}>
+                                                        {validationStatus === 'success' ? <Check size={30} strokeWidth={3} /> : <X size={30} strokeWidth={3} />}
+                                                    </span>
+                                                    <p className="text-sm font-bold">{validationStatus === 'success' ? 'Verified' : 'Couldn’t verify'}</p>
+                                                    <p className="text-xs text-zinc-500 max-w-[220px]">{validationMessage}</p>
+                                                    <button onClick={() => { setScanResult(null); setValidationStatus('idle'); setIsScannerOpen(true); }} className="text-xs font-bold text-blue-700 dark:text-blue-300">
+                                                        {validationStatus === 'success' ? 'Scan another' : 'Try again'}
+                                                    </button>
+                                                </motion.div>
+                                            )
+                                        ) : (
+                                            <div className="flex flex-col items-center gap-4">
+                                                <motion.span animate={{ scale: [1, 1.06, 1] }} transition={{ duration: 2, repeat: Infinity }} className="w-20 h-20 rounded-3xl brand-gradient text-white flex items-center justify-center shadow-glow">
+                                                    <ScanLine size={36} />
+                                                </motion.span>
+                                                <Pressable onClick={() => setIsScannerOpen(true)} className="h-11 px-6 rounded-full bg-blue-600 text-white text-sm font-bold shadow-glow">Open scanner</Pressable>
+                                            </div>
+                                        )}
                                     </div>
-                                )}
-
-                                {/* Raise a dispute */}
-                                <div className="w-full max-w-[400px] mt-6 pt-6 border-t border-zinc-200 dark:border-zinc-800 flex flex-col items-center">
-                                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-2">Having an issue with this order?</p>
-                                    <button
-                                        onClick={() => { setDisputeMessage(''); setDisputeOpen(true); }}
-                                        className="flex items-center gap-2 text-sm font-semibold text-red-600 hover:text-red-700 transition-colors"
-                                    >
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-                                            <line x1="12" y1="9" x2="12" y2="13" />
-                                            <line x1="12" y1="17" x2="12.01" y2="17" />
-                                        </svg>
-                                        Raise a Dispute
-                                    </button>
                                 </div>
-                            </div>
-
+                            </motion.div>
                         </div>
-                    </div>
+                    </>
                 ) : (
-                    <div className="flex flex-col items-center justify-center h-full text-[#4b4b4b] dark:text-zinc-400">
-                        <div className="text-6xl mb-4">📦</div>
-                        <p className="text-lg">Select an order to view details</p>
+                    <div className="flex-1 flex items-center justify-center">
+                        <EmptyState icon={<Package size={28} />} title="Pick an order" body="Select an order on the left to see its progress and handover code." />
                     </div>
                 )}
-            </div>
+            </section>
 
-            {/* Dispute Modal */}
-            {disputeOpen && (
-                <div className="fixed inset-0 z-[9998] flex items-center justify-center p-4">
-                    <div className="absolute inset-0 bg-black/50" onClick={() => setDisputeOpen(false)} />
-                    <div className="relative z-10 bg-white dark:bg-zinc-900 rounded-2xl shadow-xl w-full max-w-md p-6 animate-fadeIn">
-                        <h3 className="text-lg font-bold text-zinc-900 dark:text-white mb-1">Raise a Dispute</h3>
-                        <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-4">
-                            {selectedOrder ? `Order #${selectedOrder.id} — describe the issue below.` : 'Describe your issue and our team will review it.'}
-                        </p>
-                        <textarea
-                            value={disputeMessage}
-                            onChange={(e) => setDisputeMessage(e.target.value)}
-                            rows={4}
-                            placeholder="Describe the issue with this order..."
-                            className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500 focus:outline-none focus:border-[#1c6ef2] resize-none"
-                        />
-                        <div className="flex gap-3 mt-4">
-                            <button
-                                onClick={() => setDisputeOpen(false)}
-                                className="flex-1 py-2.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 text-sm font-semibold hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={handleSubmitDispute}
-                                disabled={disputeSubmitting || !disputeMessage.trim()}
-                                className="flex-1 py-2.5 rounded-lg bg-[#1c6ef2] text-white text-sm font-semibold disabled:opacity-50 hover:bg-blue-700 transition-colors"
-                            >
-                                {disputeSubmitting ? 'Submitting...' : 'Submit Dispute'}
-                            </button>
-                        </div>
+            {/* Dispute sheet */}
+            <AnimatePresence>
+                {disputeOpen && (
+                    <div className="fixed inset-0 z-[9998] flex items-end sm:items-center justify-center sm:p-4">
+                        <motion.div className="absolute inset-0 bg-black/50 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setDisputeOpen(false)} />
+                        <motion.div
+                            initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+                            className="relative z-10 bg-white dark:bg-[#14121f] rounded-t-[1.75rem] sm:rounded-[1.75rem] shadow-legacy-modal w-full sm:max-w-md p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+                        >
+                            <span className="w-12 h-12 rounded-2xl bg-red-100 dark:bg-red-500/15 text-red-600 flex items-center justify-center mb-3"><AlertTriangle size={22} /></span>
+                            <h3 className="text-xl font-extrabold text-zinc-900 dark:text-white">Report a problem</h3>
+                            <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1 mb-4">{sel ? `Order #${sel.id}. Tell us what went wrong and our team will review it.` : 'Describe your issue and our team will review it.'}</p>
+                            <textarea
+                                value={disputeMessage}
+                                onChange={(e) => setDisputeMessage(e.target.value)}
+                                rows={4}
+                                autoFocus
+                                placeholder="e.g. The item I collected doesn’t match the listing"
+                                className="w-full p-4 rounded-2xl bg-zinc-50 dark:bg-white/5 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40 resize-none"
+                            />
+                            <div className="flex gap-3 mt-4">
+                                <button onClick={() => setDisputeOpen(false)} className="flex-1 h-12 rounded-full bg-black/5 dark:bg-white/10 text-sm font-bold">Cancel</button>
+                                <button onClick={handleSubmitDispute} disabled={disputeSubmitting || !disputeMessage.trim()} className="flex-1 h-12 rounded-full bg-red-600 text-white text-sm font-bold disabled:opacity-50">
+                                    {disputeSubmitting ? 'Sending…' : 'Submit'}
+                                </button>
+                            </div>
+                        </motion.div>
                     </div>
-                </div>
-            )}
+                )}
+            </AnimatePresence>
 
-            {/* QR Scanner Overlay */}
             <QRScannerOverlay
                 isOpen={isScannerOpen}
                 onClose={() => setIsScannerOpen(false)}
                 onScanSuccess={handleScanSuccess}
-                orderData={selectedOrder ? { id: selectedOrder.id, status: selectedOrder.status } : undefined}
+                orderData={sel ? { id: sel.id, status: sel.status } : undefined}
             />
         </div>
     );
@@ -648,7 +572,7 @@ function OrdersPageContent() {
 
 export default function OrdersPage() {
     return (
-        <Suspense fallback={<div className="h-full flex items-center justify-center">Loading orders...</div>}>
+        <Suspense fallback={<div className="h-full flex items-center justify-center text-sm text-zinc-500">Loading orders…</div>}>
             <OrdersPageContent />
         </Suspense>
     );

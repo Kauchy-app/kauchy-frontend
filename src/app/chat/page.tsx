@@ -503,7 +503,7 @@ export default function ChatPage() {
                 ref={sidebarRef}
             >
                 <div className="p-4 border-b border-black/5 dark:border-white/10 bg-white/40 dark:bg-white/[0.02] backdrop-blur-xl shrink-0 sticky top-0 z-50 md:static">
-                    <h2 className="text-lg font-semibold text-[#1d1d1d] dark:text-white">Messages</h2>
+                    <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">Messages</h2>
                 </div>
                 <div className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar" id="conversationsList">
                     {conversations.length === 0 && !loading && (
@@ -533,8 +533,8 @@ export default function ChatPage() {
                                 </div>
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center justify-between gap-2 mb-1">
-                                        <div className="text-sm font-semibold text-[#1d1d1d] dark:text-white truncate">{conv.other_user.username}</div>
-                                        {(conv.unread_count || 0) > 0 && <span className="bg-[#ff4d4d] text-white rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider ml-2 inline-block">{conv.unread_count}</span>}
+                                        <div className="text-sm font-semibold text-zinc-900 dark:text-white truncate">{conv.other_user.username}</div>
+                                        {(conv.unread_count || 0) > 0 && <span className="bg-amber-300 text-[#14112b] rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider ml-2 inline-block">{conv.unread_count}</span>}
                                     </div>
                                     <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
                                         <span className="flex-1 min-w-0 truncate">
@@ -569,7 +569,7 @@ export default function ChatPage() {
                         {/* Header */}
                         <div className="flex items-center justify-between p-4 border-b border-black/5 dark:border-white/10 bg-white/40 dark:bg-white/[0.04] backdrop-blur-xl shrink-0 min-h-[56px] md:justify-between sm:p-3">
                             <div className="flex items-center flex-1 min-w-0">
-                                <button className="flex md:hidden items-center justify-center p-2 mr-2 cursor-pointer text-[#1d1d1d] dark:text-white hover:text-blue-500 dark:hover:text-blue-400 transition-colors shrink-0" onClick={() => setActiveConversationId(null)}>
+                                <button className="flex md:hidden items-center justify-center p-2 mr-2 cursor-pointer text-zinc-900 dark:text-white hover:text-blue-500 dark:hover:text-blue-400 transition-colors shrink-0" onClick={() => setActiveConversationId(null)}>
                                     <ArrowLeft size={20} />
                                 </button>
                                 <div className="flex items-center gap-3 cursor-pointer flex-1 min-w-0 hover:opacity-90 transition-opacity" onClick={() => router.push(`/vendor-profile?vendorId=${activeConv?.other_user.id}`)}>
@@ -641,10 +641,10 @@ export default function ChatPage() {
                                                         setReplyingTo(msg);
                                                     }
                                                 }}
-                                                className={`p-3 px-3.5 rounded-xl text-sm leading-relaxed relative overflow-hidden ${
+                                                className={`py-2.5 px-3.5 text-[15px] sm:text-sm leading-relaxed relative overflow-hidden cursor-grab active:cursor-grabbing ${
                                                     isSent
-                                                        ? "bg-blue-500/90 backdrop-blur-sm text-white"
-                                                        : "bg-white/80 dark:bg-white/[0.07] backdrop-blur-sm text-zinc-900 dark:text-zinc-100"
+                                                        ? `bg-gradient-to-br from-blue-600 to-blue-500 text-white shadow-[0_4px_14px_rgba(52,18,217,0.25)] rounded-[1.25rem] ${showTimestamp ? 'rounded-br-md' : ''}`
+                                                        : `bg-white dark:bg-white/[0.08] text-zinc-900 dark:text-zinc-100 shadow-legacy-card rounded-[1.25rem] ${showTimestamp ? 'rounded-bl-md' : ''}`
                                                 }`}
                                             >
                                                 {msg.reply_to_details && (
@@ -724,7 +724,7 @@ export default function ChatPage() {
                             <div className="flex gap-2 p-4 sm:p-2.5 sm:gap-1.5 items-end">
                                 <input type="file" ref={fileInputRef} hidden onChange={handleFileUpload} accept="video/*,image/*" />
                                 <button
-                                    className={`bg-black/[0.03] dark:bg-white/[0.06] text-zinc-500 dark:text-zinc-400 w-[44px] h-[44px] rounded-xl flex items-center justify-center text-xl transition-colors duration-200 border-none sm:w-10 sm:h-10 shrink-0 ${isUploading ? 'opacity-50 cursor-not-allowed animate-pulse' : 'hover:bg-black/[0.06] dark:hover:bg-white/[0.10] cursor-pointer'}`}
+                                    className={`bg-black/[0.03] dark:bg-white/[0.06] text-zinc-500 dark:text-zinc-400 w-[44px] h-[44px] rounded-full flex items-center justify-center text-xl transition-colors duration-200 border-none sm:w-10 sm:h-10 shrink-0 ${isUploading ? 'opacity-50 cursor-not-allowed animate-pulse' : 'hover:bg-black/[0.06] dark:hover:bg-white/[0.10] cursor-pointer'}`}
                                     onClick={() => !isUploading && fileInputRef.current?.click()}
                                     title="Send Attachment"
                                     disabled={isUploading}
@@ -752,13 +752,13 @@ export default function ChatPage() {
                                     }}
                                     rows={1}
                                     placeholder="Type a message..."
-                                    className="flex-1 bg-white/70 dark:bg-white/[0.05] backdrop-blur-sm border border-black/10 dark:border-white/[0.08] rounded-xl py-[10px] px-3.5 text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:border-blue-500/60 dark:focus:border-blue-400/60 focus:ring-1 focus:ring-blue-500/20 dark:focus:ring-blue-400/20 sm:text-[13px] sm:py-2 resize-none overflow-y-auto max-h-[120px] transition-all custom-scrollbar"
+                                    className="flex-1 bg-white dark:bg-white/[0.05] border border-black/10 dark:border-white/[0.08] rounded-[1.4rem] py-[10px] px-4 text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:border-blue-500/60 dark:focus:border-blue-400/60 focus:ring-1 focus:ring-blue-500/20 dark:focus:ring-blue-400/20 sm:text-[13px] sm:py-2 resize-none overflow-y-auto max-h-[120px] transition-all custom-scrollbar"
                                     style={{ minHeight: '44px' }}
                                 />
                                 <button
-                                    className={`w-[44px] h-[44px] rounded-xl flex items-center justify-center text-lg transition-all duration-300 border-none sm:w-10 sm:h-10 sm:text-base shrink-0 shadow-sm ${
+                                    className={`w-[44px] h-[44px] rounded-full flex items-center justify-center text-lg transition-all duration-300 border-none sm:w-10 sm:h-10 sm:text-base shrink-0 shadow-sm ${
                                         messageText.trim() || replyingTo
-                                            ? 'bg-blue-500/90 dark:bg-blue-500/80 backdrop-blur-md text-white hover:scale-105 cursor-pointer hover:shadow-blue-500/25 hover:shadow-md'
+                                            ? 'brand-gradient text-white hover:scale-105 active:scale-90 cursor-pointer shadow-glow'
                                             : 'bg-white/60 dark:bg-white/[0.06] backdrop-blur-sm text-zinc-400 dark:text-zinc-500 cursor-not-allowed border border-black/10 dark:border-white/[0.08]'
                                     }`} 
                                     onClick={() => sendMessage()}

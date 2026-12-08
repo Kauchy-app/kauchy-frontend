@@ -272,7 +272,7 @@ export default function VideoModal({ video, caption, contentId, likes = 0, views
                         <h3 className="text-lg font-semibold text-[#333]">{caption || 'Untitled Video'}</h3>
                     </div>
 
-                    <div className="bg-[#f4f6fa] dark:bg-zinc-950 p-3 rounded-lg flex-shrink-0 mb-4">
+                    <div className="bg-[#f7f6fb] dark:bg-zinc-950 p-3 rounded-lg flex-shrink-0 mb-4">
                         <div className="flex justify-between mb-1.5 text-sm text-[#555]">
                             <span>Views</span>
                             <span className="font-medium">{viewsCount}</span>
@@ -304,7 +304,7 @@ export default function VideoModal({ video, caption, contentId, likes = 0, views
                             ) : (
                                 comments.map(c => (
                                     <div key={c.id} className="flex gap-2 group">
-                                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-600 to-blue-400 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                                             {(c.user_email || 'U').charAt(0).toUpperCase()}
                                         </div>
                                         <div className="flex-1 min-w-0">

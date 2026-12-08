@@ -1,225 +1,157 @@
 "use client";
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
+import { motion } from 'framer-motion';
+import { useTheme } from 'next-themes';
+import { Home, Store, MessageSquare, PlusSquare, Search, User, ShoppingCart, Bell, Wallet } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useUserData } from '../context/UserDataContext';
 import { useNotifications } from '../context/NotificationContext';
-import { useTheme } from 'next-themes';
-import { ShoppingCart, User, X, Bell, Home, Store, Wallet, MessageSquare, PlusSquare, Search, ListTodo } from 'lucide-react';
 import { formatNaira } from '@/utils/formatCurrency';
+import { Badge, spring } from './ui/motion';
+import { getRole, isActive } from '@/lib/nav';
 
-type Notification = {
-    id: number;
-    title: string;
-    message: string;
-    notification_type: string;
-    link?: string;
-    is_read: boolean;
-    created_at: string;
-};
-
+/**
+ * Mobile navigation: a slim glass top bar (brand, wallet, alerts, cart) and a
+ * five-slot bottom tab bar. Desktop uses <LeftNav /> instead, so both are md:hidden.
+ */
 export default function Navbar() {
-    const { user, loading, logout } = useAuth();
+    const { user } = useAuth();
     const pathname = usePathname();
-    const router = useRouter();
     const { resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
     useEffect(() => setMounted(true), []);
-    const [isProfileOpen, setIsProfileOpen] = useState(false);
 
-    // Dynamic data states
     const { walletBalance, cartCount, profileAvatar } = useUserData();
     const { unreadCount } = useNotifications();
+    const isVendor = getRole(user) === 'vendor';
 
-    const [searchQuery, setSearchQuery] = useState('');
+    // The home feed is always dark; elsewhere follow the theme.
+    const immersive = pathname === '/' || pathname.startsWith('/feed');
+    const dark = immersive || (mounted && resolvedTheme === 'dark');
+    const hideTopHeader = pathname === '/chat' || pathname === '/search';
 
-    // Close dropdowns when clicking outside
-    const profileRef = useRef<HTMLDivElement>(null);
+    // Centre slot: vendors create, everyone else searches.
+    const centre = isVendor
+        ? { href: '/kauch/create', label: 'Create', icon: PlusSquare }
+        : { href: '/search', label: 'Search', icon: Search };
 
-    useEffect(() => {
-        function handleClickOutside(event: MouseEvent) {
-            if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
-                setIsProfileOpen(false);
-            }
-        }
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => {
-            document.removeEventListener("mousedown", handleClickOutside);
-        };
-    }, []);
+    const tabs = [
+        { href: '/', label: 'Feed', icon: Home },
+        { href: '/marketplace', label: 'Market', icon: Store },
+        centre,
+        { href: '/chat', label: 'Messages', icon: MessageSquare },
+        { href: user ? '/account' : '/signup', label: 'Me', icon: User },
+    ];
 
-    const isVendor = (user?.user?.role || user?.role || '').toLowerCase() === 'vendor'; // Handle potentially different structures case-insensitively
+    const meActive = ['/account', '/profile', '/orders', '/wallet', '/bookmarks', '/inventory', '/notifications', '/cart'].some(p => isActive(pathname, p));
 
-    const showSearchBar = pathname === '/' || pathname === '/vendor-profile' || pathname === '/marketplace';
-    const isFullWidthPage = pathname === '/chat' || pathname === '/orders' || pathname === '/cart' || pathname === '/';
-
-    // Immersive pages are always dark (fullscreen TikTok-style feed).
-    // Everything else follows the user's chosen theme.
-    const isImmersiveDark = pathname === '/' || pathname.startsWith('/feed');
-    const isDarkNav = isImmersiveDark || (mounted && resolvedTheme === 'dark');
-    // The left sidebar rail is the sole navigation on desktop across all pages, so the
-    // top header and bottom bar are both hidden on desktop. On mobile the rail is hidden
-    // (it's `hidden md:flex`) and these two bars are the navigation instead.
-    const hideHeaderOnDesktop = 'md:hidden';
-    const hideBottomNavOnDesktop = 'md:hidden';
-    const hideTopHeader = pathname === '/chat' || pathname === '/search'; // Hide the global top header on pages that have their own full-screen/dedicated headers
-    const navIconClass = isDarkNav ? 'text-zinc-200 hover:bg-white/10' : 'text-zinc-700 hover:bg-zinc-100';
-    const bnActive = isDarkNav ? 'text-blue-500' : 'text-blue-600';
-    const bnInactive = isDarkNav ? 'text-zinc-400 hover:text-white' : 'text-zinc-500 hover:text-zinc-900';
-
-    const isMarketplace = pathname === '/marketplace';
-    const dynamicLink = isMarketplace ? '/' : '/marketplace';
-    const dynamicLabel = isMarketplace ? 'Feed' : 'Marketplace';
-    const dynamicIconDesktop = isMarketplace ? '📱' : '🛒';
+    const iconBtn = `relative flex items-center justify-center w-10 h-10 rounded-full transition-colors ${dark ? 'text-zinc-100 hover:bg-white/10' : 'text-zinc-700 hover:bg-black/5'}`;
 
     return (
         <>
-            {/* TOP HEADER — hidden on specific pages */}
             {!hideTopHeader && (
-                <header className={`fixed top-0 left-0 right-0 backdrop-blur-md border-b z-[100] py-[12px] px-[20px] shadow-legacy-nav h-[70px] ${hideHeaderOnDesktop} ${isDarkNav ? 'bg-black border-zinc-800' : 'bg-[#f4f6fa] border-zinc-200'}`}>
-                    <div className={`${isFullWidthPage ? '' : 'max-w-[1400px]'} mx-auto flex items-center justify-between gap-5 h-full`}>
-                        {/* Left Section: Logo */}
-                        <div className="shrink-0 flex items-center">
-                            <Link href="/" className="flex items-center gap-2 no-underline font-bold text-blue-600 text-lg w-[144px] h-[48px] overflow-hidden" title="Home">
-                                <img
-                                    src={isDarkNav ? "/darkmodelogo.png" : "/lightmodelogo.png"}
-                                    alt="Kauchy"
-                                    className="h-[140px] w-auto object-cover object-[30%_40%] max-w-none"
-                                />
+                <header
+                    className={`md:hidden fixed top-0 inset-x-0 z-[100] h-[70px] px-4 flex items-center justify-between border-b ${
+                        immersive ? 'bg-gradient-to-b from-black/80 to-black/40 backdrop-blur-md border-white/5' : 'glass border-black/5 dark:border-white/10'
+                    }`}
+                >
+                    <Link href="/" className="w-[128px] h-[44px] overflow-hidden flex items-center" aria-label="Kauchy home">
+                        <img
+                            src={dark ? '/darkmodelogo.png' : '/lightmodelogo.png'}
+                            alt="Kauchy"
+                            className="h-[124px] w-auto object-cover object-[30%_40%] max-w-none"
+                        />
+                    </Link>
+
+                    {user ? (
+                        <div className="flex items-center gap-1">
+                            <Link
+                                href="/wallet"
+                                className="flex items-center gap-1.5 h-9 pl-2.5 pr-3 rounded-full bg-amber-300 text-[#14112b] text-xs font-bold shadow-sm active:scale-95 transition-transform"
+                                aria-label="Wallet"
+                            >
+                                <Wallet size={15} />
+                                {formatNaira(walletBalance)}
+                            </Link>
+                            <Link href="/notifications" className={iconBtn} aria-label="Notifications">
+                                <Bell size={21} />
+                                <Badge count={unreadCount} className={dark ? 'ring-black' : ''} />
+                            </Link>
+                            <Link href="/cart" className={iconBtn} aria-label="Cart" data-cart-target>
+                                <ShoppingCart size={21} />
+                                <Badge count={cartCount} className={dark ? 'ring-black' : ''} />
                             </Link>
                         </div>
-
-                        {/* Center Section: Search Bar (Desktop) */}
-                        {showSearchBar && (
-                            <div className="hidden md:flex flex-1 max-w-[500px] items-center justify-center">
-                                <div className="relative w-full">
-                                    <input
-                                        type="text"
-                                        className={`w-full h-[44px] pl-4 pr-10 rounded-full border text-sm transition-all focus:outline-none focus:border-blue-600 ${isDarkNav ? 'border-zinc-700 bg-white/10 text-white placeholder:text-zinc-400 focus:bg-white/15' : 'border-zinc-200 bg-zinc-50 text-zinc-900 focus:bg-white'}`}
-                                        placeholder="Search products..."
-                                        value={searchQuery}
-                                        onChange={(e) => setSearchQuery(e.target.value)}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter' && searchQuery.trim()) {
-                                                router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
-                                            }
-                                        }}
-                                    />
-                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400">🔍</span>
-                                </div>
-                            </div>
-                        )}
-
-                        {/* Right Section: Icons */}
-                        <div className="flex items-center gap-3">
-                            {/* Search — opens the dedicated search page (marketplace only) */}
-                            {pathname === '/marketplace' && (
-                                <Link href="/search" className={`flex items-center justify-center w-10 h-10 rounded-full transition-colors ${navIconClass}`} title="Search">
-                                    <Search size={22} />
-                                </Link>
-                            )}
-
-                            {user ? (
-                                <>
-                                    {/* Wallet */}
-                                    <div className="block">
-                                        <Link href="/wallet" className="flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 bg-amber-400 text-white rounded-lg hover:bg-amber-500 transition-colors decoration-0 shadow-sm" title="Wallet">
-                                            <Wallet size={18} className="shrink-0" />
-                                        </Link>
-                                    </div>
-
-                                    {/* Cart */}
-                                    <div className="relative">
-                                        <Link href="/cart" className={`flex items-center justify-center w-10 h-10 rounded-full transition-colors relative ${navIconClass}`} title="Cart">
-                                            <ShoppingCart size={22} />
-                                            {cartCount > 0 && <span className={`absolute -top-1 -right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full border-2 ${isDarkNav ? 'border-black' : 'border-white dark:border-black'}`}>{cartCount}</span>}
-                                        </Link>
-                                    </div>
-
-                                    {/* Notifications Link */}
-                                    <div className="relative">
-                                        <Link href="/notifications" className={`flex items-center justify-center w-10 h-10 rounded-full transition-colors relative ${navIconClass}`} title="Notifications">
-                                            <Bell size={22} />
-                                            {unreadCount > 0 && <span className={`absolute -top-1 -right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 bg-red-600 text-white text-[10px] font-bold rounded-full border-2 ${isDarkNav ? 'border-black' : 'border-white dark:border-black'}`}>{unreadCount}</span>}
-                                        </Link>
-                                    </div>
-
-                                    {/* Profile Dropdown */}
-                                    <div className="relative hidden md:block" ref={profileRef}>
-                                        <button className={`flex items-center justify-center w-10 h-10 rounded-full transition-colors ${isDarkNav ? 'bg-white/10 text-zinc-100 hover:bg-white/20' : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'}`} onClick={() => setIsProfileOpen(!isProfileOpen)} title="Profile">
-                                            <User size={20} />
-                                        </button>
-                                        {isProfileOpen && (
-                                            <div className="absolute right-0 mt-3 w-48 bg-white dark:bg-zinc-900 rounded-xl shadow-xl border border-zinc-100 dark:border-zinc-800 overflow-hidden z-50 animate-fadeIn py-1">
-                                                {pathname !== '/profile' && (
-                                                    <Link href="/profile" onClick={() => setIsProfileOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-sm text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 hover:text-blue-600">View Profile</Link>
-                                                )}
-                                                {isVendor && pathname !== '/inventory' && (
-                                                    <Link href="/inventory" onClick={() => setIsProfileOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-sm text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 hover:text-blue-600">My Inventory</Link>
-                                                )}
-                                                {pathname !== '/orders' && (
-                                                    <Link href="/orders" onClick={() => setIsProfileOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-sm text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 hover:text-blue-600">Orders</Link>
-                                                )}
-                                                {pathname !== '/chat' && (
-                                                    <Link href="/chat" onClick={() => setIsProfileOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-sm text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 hover:text-blue-600">Messages</Link>
-                                                )}
-                                                <div className="h-px bg-zinc-100 dark:bg-zinc-800 my-1"></div>
-                                                <button onClick={() => { setIsProfileOpen(false); logout(); }} className="w-full text-left flex items-center gap-2 px-4 py-2.5 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10">Logout</button>
-                                            </div>
-                                        )}
-                                    </div>
-                                </>
-                            ) : (
-                                <div className="flex items-center gap-2 sm:gap-3 ml-1 sm:ml-2">
-                                    <Link href="/signup" className={`text-sm font-semibold hover:text-blue-600 px-2 sm:px-3 py-2 whitespace-nowrap ${isDarkNav ? 'text-zinc-200' : 'text-zinc-700'}`}>Login</Link>
-                                    <Link href="/signup" className="text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 px-4 sm:px-5 py-2.5 rounded-full shadow-sm hover:shadow-md transition-all whitespace-nowrap">Sign Up</Link>
-                                </div>
-                            )}
+                    ) : (
+                        <div className="flex items-center gap-2">
+                            <Link href="/signup" className={`text-sm font-semibold px-3 py-2 ${dark ? 'text-zinc-100' : 'text-zinc-700'}`}>
+                                Log in
+                            </Link>
+                            <Link href="/signup" className="text-sm font-semibold text-white bg-blue-600 px-4 py-2 rounded-full shadow-glow active:scale-95 transition-transform">
+                                Join
+                            </Link>
                         </div>
-                    </div>
+                    )}
                 </header>
             )}
 
-            {/* BOTTOM NAVIGATION BAR */}
-            <nav className={`fixed bottom-0 left-0 right-0 border-t z-[100] pb-safe ${hideBottomNavOnDesktop} ${isDarkNav ? 'bg-black border-zinc-800 shadow-[0_-4px_10px_rgba(0,0,0,0.4)]' : 'bg-white border-zinc-200 shadow-[0_-4px_10px_rgba(0,0,0,0.05)]'}`}>
-                <div className="max-w-[800px] mx-auto flex items-center justify-around h-[65px] px-2">
-                    <Link href="/" className={`flex flex-col items-center justify-center w-[60px] h-full transition-colors ${pathname === '/' ? bnActive : bnInactive}`}>
-                        <Home size={22} className="mb-0.5" />
-                        <span className="text-[10px] font-semibold">Feed</span>
-                    </Link>
+            <nav
+                className={`md:hidden fixed bottom-0 inset-x-0 z-[100] border-t pb-[env(safe-area-inset-bottom)] ${
+                    dark ? 'bg-black/90 backdrop-blur-xl border-white/10' : 'glass border-black/5'
+                }`}
+                aria-label="Primary"
+            >
+                <div className="max-w-[560px] mx-auto grid grid-cols-5 h-[65px] px-1">
+                    {tabs.map((t, i) => {
+                        const Icon = t.icon;
+                        const active = t.label === 'Me' ? meActive : isActive(pathname, t.href);
+                        const isCentre = i === 2;
 
-                    <Link href="/marketplace" className={`flex flex-col items-center justify-center w-[60px] h-full transition-colors ${pathname === '/marketplace' ? bnActive : bnInactive}`}>
-                        <Store size={22} className="mb-0.5" />
-                        <span className="text-[10px] font-semibold">Market</span>
-                    </Link>
+                        if (isCentre) {
+                            return (
+                                <Link key={t.label} href={t.href} className="flex items-center justify-center" aria-label={t.label}>
+                                    <motion.span
+                                        whileTap={{ scale: 0.88 }}
+                                        transition={spring}
+                                        className={`flex items-center justify-center w-12 h-12 rounded-2xl shadow-glow ${active ? 'bg-amber-300 text-[#14112b]' : 'brand-gradient text-white'}`}
+                                    >
+                                        <Icon size={22} strokeWidth={2.4} />
+                                    </motion.span>
+                                </Link>
+                            );
+                        }
 
-                    {isVendor && (
-                        <Link href="/kauch/create" className={`flex flex-col items-center justify-center w-[60px] h-full transition-colors ${pathname === '/kauch/create' ? bnActive : bnInactive}`}>
-                            <PlusSquare size={22} className="mb-0.5" />
-                            <span className="text-[10px] font-semibold">Create</span>
-                        </Link>
-                    )}
-
-                    <Link href="/chat" className={`flex flex-col items-center justify-center w-[60px] h-full transition-colors ${pathname === '/chat' ? bnActive : bnInactive}`}>
-                        <MessageSquare size={22} className="mb-0.5" />
-                        <span className="text-[10px] font-semibold">Messages</span>
-                    </Link>
-
-                    <Link
-                        href={user ? '/account' : '/signup'}
-                        className={`flex flex-col items-center justify-center w-[60px] h-full transition-colors ${pathname === '/account' ? bnActive : bnInactive}`}
-                    >
-                        {profileAvatar ? (
-                            <span className={`w-6 h-6 rounded-full overflow-hidden mb-0.5 bg-zinc-200 dark:bg-zinc-700 ${pathname === '/account' ? 'ring-2 ring-blue-500' : ''}`}>
-                                <Image src={profileAvatar} alt="Profile" width={24} height={24} className="w-full h-full object-cover" />
-                            </span>
-                        ) : (
-                            <User size={22} className="mb-0.5" />
-                        )}
-                        <span className="text-[10px] font-semibold">Profile</span>
-                    </Link>
+                        return (
+                            <Link
+                                key={t.label}
+                                href={t.href}
+                                className={`relative flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                                    active ? (dark ? 'text-white' : 'text-blue-700') : dark ? 'text-zinc-400' : 'text-zinc-500'
+                                }`}
+                            >
+                                {active && (
+                                    <motion.span
+                                        layoutId="mobile-tab-pill"
+                                        transition={spring}
+                                        className={`absolute top-1.5 h-8 w-14 rounded-full ${dark ? 'bg-white/10' : 'bg-blue-50'}`}
+                                    />
+                                )}
+                                <span className="relative">
+                                    {t.label === 'Me' && profileAvatar ? (
+                                        <span className={`block w-6 h-6 rounded-full overflow-hidden ${active ? 'ring-2 ring-blue-500' : ''}`}>
+                                            <Image src={profileAvatar} alt="" width={24} height={24} className="w-full h-full object-cover" />
+                                        </span>
+                                    ) : (
+                                        <Icon size={22} strokeWidth={active ? 2.4 : 2} />
+                                    )}
+                                </span>
+                                <span className="relative text-[10px] font-semibold">{t.label}</span>
+                            </Link>
+                        );
+                    })}
                 </div>
             </nav>
         </>

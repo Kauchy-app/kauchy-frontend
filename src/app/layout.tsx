@@ -1,12 +1,13 @@
 import { Providers } from './providers';
 import { ToastProvider } from '@/context/ToastContext';
 import PageLayout from '@/components/PageLayout';
-import { Inter } from 'next/font/google';
+import { Inter, Bricolage_Grotesque } from 'next/font/google';
 import { Analytics } from "@vercel/analytics/next";
 
 import "./globals.css";
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-bricolage', display: 'swap', weight: ['500', '600', '700', '800'] });
 
 import type { Metadata } from 'next';
 
@@ -62,7 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="icon" href="/lightmodelogo.png" type="image/png" />
       </head>
-      <body className={`${inter.variable} font-sans`}>
+      <body className={`${inter.variable} ${display.variable} font-sans`}>
         <ToastProvider>
           <Providers>
             <PageLayout>

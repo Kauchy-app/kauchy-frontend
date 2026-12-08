@@ -5,6 +5,7 @@ import { X, Info, ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { useAuthGate } from '@/context/AuthGateContext';
+import { useUserData } from '@/context/UserDataContext';
 import FeedSidebar from '@/components/FeedSidebar';
 import Image from 'next/image';
 import { formatNaira } from '@/utils/formatCurrency';
@@ -38,6 +39,7 @@ function FeedContent() {
     const router = useRouter();
     const { user } = useAuth();
     const { showToast } = useToast();
+    const { refreshUserData } = useUserData();
     const { requireAuth } = useAuthGate();
 
     const initialType = searchParams.get('type');
@@ -164,7 +166,8 @@ function FeedContent() {
             });
 
             if (res.ok) {
-                showToast('Added to cart!', 'success');
+                showToast('Added to cart', 'success');
+                refreshUserData();
             } else {
                 const data = await res.json();
                 showToast(data.error || data.message || 'Failed to add to cart', 'error');

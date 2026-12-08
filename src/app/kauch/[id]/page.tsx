@@ -299,7 +299,7 @@ export default function KauchProfile() {
 
   if (loading) {
     return (
-      <div className="bg-[#f4f6fa] dark:bg-zinc-950 min-h-[calc(100vh-70px)] flex items-center justify-center">
+      <div className="bg-[#f7f6fb] dark:bg-zinc-950 min-h-[calc(100vh-70px)] flex items-center justify-center">
         <p className="text-zinc-500 dark:text-zinc-400">Loading...</p>
       </div>
     );
@@ -307,7 +307,7 @@ export default function KauchProfile() {
 
   if (!kauch) {
     return (
-      <div className="bg-[#f4f6fa] dark:bg-zinc-950 min-h-[calc(100vh-70px)] flex flex-col items-center justify-center gap-4">
+      <div className="bg-[#f7f6fb] dark:bg-zinc-950 min-h-[calc(100vh-70px)] flex flex-col items-center justify-center gap-4">
         <p className="text-zinc-600 dark:text-zinc-400">Kauch not found.</p>
         <button onClick={() => router.back()} className="px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold">Go back</button>
       </div>
@@ -493,10 +493,10 @@ export default function KauchProfile() {
   );
 
   return (
-    <div className="bg-[#f4f6fa] dark:bg-zinc-950 min-h-[calc(100vh-70px)] pb-20">
+    <div className="bg-[#f7f6fb] dark:bg-zinc-950 min-h-[calc(100vh-70px)] pb-20">
 
       {/* Sticky top bar */}
-      <div className="sticky top-0 z-10 bg-[#f4f6fa]/85 dark:bg-zinc-950/85 backdrop-blur border-b border-zinc-200 dark:border-zinc-800">
+      <div className="sticky top-0 z-10 bg-[#f7f6fb]/85 dark:bg-zinc-950/85 backdrop-blur border-b border-zinc-200 dark:border-zinc-800">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
           <button
             onClick={() => router.back()}

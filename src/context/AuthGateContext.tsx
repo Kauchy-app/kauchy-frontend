@@ -51,7 +51,7 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
                 <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center">
                     {/* Backdrop */}
                     <div
-                        className="absolute inset-0 bg-black/70 animate-fadeIn"
+                        className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-scannerFadeIn"
                         onClick={close}
                         aria-hidden="true"
                     />
@@ -61,11 +61,11 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
                         role="dialog"
                         aria-modal="true"
                         aria-label="Sign in required"
-                        className="relative w-full sm:w-[420px] bg-zinc-900 border border-zinc-800 rounded-t-3xl sm:rounded-2xl shadow-xl p-6 sm:p-8 animate-fadeIn"
+                        className="relative w-full sm:w-[420px] bg-white dark:bg-[#14121f] rounded-t-[1.75rem] sm:rounded-[1.75rem] shadow-legacy-modal p-6 sm:p-8 pb-[calc(1.5rem+env(safe-area-inset-bottom))] animate-slideInUp"
                     >
                         <button
                             onClick={close}
-                            className="absolute top-4 right-4 p-2 rounded-full text-zinc-400 hover:bg-zinc-800 hover:text-white transition-colors"
+                            className="absolute top-4 right-4 p-2 rounded-full text-zinc-400 hover:bg-black/5 dark:hover:bg-white/10 hover:text-zinc-900 dark:hover:text-white transition-colors"
                             aria-label="Close"
                         >
                             <X size={20} />
@@ -73,11 +73,10 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
 
                         <div className="flex flex-col items-center text-center gap-2 mb-6 pt-2">
                             <>
-                                <img src="/lightmodelogo.png" alt="Kauchy" className="w-12 h-12 rounded-xl mb-2 object-contain dark:hidden" />
-                                <img src="/darkmodelogo.png" alt="Kauchy" className="w-12 h-12 rounded-xl mb-2 object-contain hidden dark:block" />
+                                <img src="/logo.png" alt="Kauchy" className="w-14 h-14 rounded-2xl mb-2 object-contain shadow-glow animate-pop" />
                             </>
-                            <h2 className="text-xl font-bold text-white">Join Kauchy</h2>
-                            <p className="text-sm text-zinc-400 leading-relaxed max-w-[300px]">
+                            <h2 className="text-2xl font-extrabold text-zinc-900 dark:text-white">Join Kauchy</h2>
+                            <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed max-w-[300px]">
                                 Create a free account or log in{reason ? ` to ${reason}` : ''} and unlock the full campus marketplace.
                             </p>
                         </div>
@@ -85,14 +84,14 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
                         <div className="flex flex-col gap-3">
                             <button
                                 onClick={() => go('/signup')}
-                                className="w-full flex items-center justify-center gap-2 py-3 bg-amber-400 hover:bg-amber-500 text-white rounded-xl font-bold text-sm transition-colors shadow-md"
+                                className="w-full flex items-center justify-center gap-2 h-12 brand-gradient text-white rounded-full font-bold text-sm shadow-glow active:scale-[0.98] transition-transform"
                             >
                                 <UserPlus size={18} />
                                 Sign up
                             </button>
                             <button
                                 onClick={() => go('/signup')}
-                                className="w-full flex items-center justify-center gap-2 py-3 bg-zinc-800 hover:bg-zinc-700 text-white rounded-xl font-semibold text-sm transition-colors border border-zinc-700"
+                                className="w-full flex items-center justify-center gap-2 h-12 bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 text-zinc-900 dark:text-white rounded-full font-semibold text-sm transition-colors"
                             >
                                 <LogIn size={18} />
                                 Log in
@@ -131,24 +130,22 @@ export function AuthWall({ reason, loading }: { reason?: string; loading?: boole
 
     if (loading) {
         return (
-            <div className="min-h-[60vh] flex items-center justify-center text-zinc-500 dark:text-zinc-400">
-                Loading…
+            <div className="min-h-[60vh] flex items-center justify-center">
+                <img src="/logo.png" alt="" className="w-12 h-12 rounded-2xl animate-pulse" />
             </div>
         );
     }
 
     return (
         <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4 px-4 text-center">
-            <>
-                <img src="/lightmodelogo.png" alt="Kauchy" className="w-12 h-12 rounded-xl object-contain opacity-80 dark:hidden" />
-                <img src="/darkmodelogo.png" alt="Kauchy" className="w-12 h-12 rounded-xl object-contain opacity-80 hidden dark:block" />
-            </>
-            <p className="text-zinc-600 dark:text-zinc-300 max-w-[300px]">
+            <img src="/logo.png" alt="Kauchy" className="w-16 h-16 rounded-2xl object-contain shadow-glow animate-pop" />
+            <h1 className="text-2xl font-extrabold text-zinc-900 dark:text-white">You’re almost in</h1>
+            <p className="text-zinc-500 dark:text-zinc-400 max-w-[300px] -mt-2">
                 Sign in{reason ? ` to ${reason}` : ''} to continue.
             </p>
             <button
                 onClick={() => requireAuth(reason)}
-                className="flex items-center justify-center gap-2 py-2.5 px-6 bg-amber-400 hover:bg-amber-500 text-white rounded-xl font-bold text-sm transition-colors shadow-md"
+                className="flex items-center justify-center gap-2 h-12 px-7 brand-gradient text-white rounded-full font-bold text-sm shadow-glow active:scale-95 transition-transform"
             >
                 <LogIn size={18} />
                 Sign in

@@ -2,12 +2,12 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
+import SignupShowcase from '@/components/SignupShowcase';
 import { useAuth } from '@/context/AuthContext';
 import GoogleAuthButton from '@/components/GoogleAuthButton';
 import UniversitySearch from '@/components/UniversitySearch';
 import OTPInput from '@/components/OTPInput';
-import { ArrowRight, ArrowLeft, ShoppingBag, Store, Check, ShieldCheck, MessageCircle, Zap } from 'lucide-react';
+import { ArrowRight, ArrowLeft, ShoppingBag, Store, Check } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 
 const SIGNUP_STEPS = [1, 1.5, 2, 3, 4];
@@ -530,35 +530,9 @@ export default function SignupPage() {
                 </div>
             </div>
 
-            {/* Right Image Pane (Desktop Only) */}
-            <div className="hidden lg:block lg:w-1/2 p-4 pl-0">
-                <div className="w-full h-full relative rounded-2xl overflow-hidden bg-zinc-900 shadow-xl shadow-black/20">
-                    <Image 
-                        src="/signup-side-panel.png" 
-                        alt="Join Kauchy" 
-                        fill 
-                        className="object-cover object-center transition-transform duration-[20s] hover:scale-105"
-                        priority
-                    />
-                    {/* Subtle gradient overlay to ensure text/UI pop and add richness */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0a0045]/85 via-[#1a00ac]/20 to-transparent pointer-events-none" />
-                    <div className="absolute left-8 right-8 bottom-10 text-white">
-                        <h2 className="text-4xl font-extrabold leading-tight max-w-md">Your market, <span className="text-amber-300">in your pocket.</span></h2>
-                        <div className="mt-6 flex flex-col gap-3 max-w-sm">
-                            {[
-                                { icon: Zap, t: 'Scroll Kauchs from vendors near you' },
-                                { icon: MessageCircle, t: 'Chat with sellers without sharing your number' },
-                                { icon: ShieldCheck, t: 'Pay from your wallet, confirm handover with a QR' },
-                            ].map((f, i) => (
-                                <motion.div key={i} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.4 + i * 0.15, ease: [0.16, 1, 0.3, 1] }}
-                                    className="flex items-center gap-3 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 px-4 py-3">
-                                    <span className="w-8 h-8 rounded-lg bg-amber-300 text-[#14112b] flex items-center justify-center shrink-0"><f.icon size={16} /></span>
-                                    <span className="text-sm font-medium">{f.t}</span>
-                                </motion.div>
-                            ))}
-                        </div>
-                    </div>
-                </div>
+            {/* Right showcase pane (Desktop Only) */}
+            <div className="hidden lg:block lg:w-1/2 p-4 pl-0 lg:sticky lg:top-0 lg:h-[100dvh]">
+                <SignupShowcase />
             </div>
         </div>
     );

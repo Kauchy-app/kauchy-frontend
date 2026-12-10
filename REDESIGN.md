@@ -78,3 +78,7 @@ Kauchy is for anyone, not only students on campus, so the copy was rewritten acr
 ## Fonts are bundled
 
 Inter and Bricolage Grotesque are now loaded with `next/font/local` from `src/fonts/` (SIL OFL licences included). The build no longer downloads anything from Google Fonts, so it works offline or on a flaky network.
+
+## Sign-in side panel
+
+The stock/AI picture (`public/signup-side-panel.png`, now removed) was replaced by `src/components/SignupShowcase.tsx`. The new panel is built in code from Kauchy's own UI: a Kauch post with a price and "Shop this Kauch", plus small "Paid from wallet", "Chat with vendor" and "Scan to collect" cards. These float gently and stop moving if the user has turned on reduced motion in their device settings. The panel stays at screen height, and the feature list is hidden on short screens.

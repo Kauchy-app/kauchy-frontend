@@ -333,7 +333,7 @@ export default function ProductModal({ product, onClose, addToCart }: ProductMod
                     <div className="flex flex-col gap-5">
                         <h1 className="text-3xl text-zinc-900 dark:text-white leading-tight font-bold">{product.product_name}</h1>
 
-                        <div className="text-2xl font-bold text-amber-400">
+                        <div className="text-2xl font-extrabold text-blue-700 dark:text-amber-300">
                             <span>{formatNaira(product.price)}</span>
                         </div>
 
@@ -421,7 +421,7 @@ export default function ProductModal({ product, onClose, addToCart }: ProductMod
                                 ) : (
                                     reviews.map(rev => (
                                         <div key={rev.id} className="flex gap-3 p-3 bg-white dark:bg-zinc-900 rounded-lg shadow-sm">
-                                            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center text-white text-xs font-bold shrink-0">
+                                            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-600 to-blue-400 flex items-center justify-center text-white text-xs font-bold shrink-0">
                                                 {(rev.user_name || 'U').charAt(0).toUpperCase()}
                                             </div>
                                             <div className="flex-1 min-w-0">

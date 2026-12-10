@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect, useRef } from 'react';
+import { flyToCart } from '@/lib/flyToCart';
 import { useRouter } from 'next/navigation';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
@@ -444,7 +445,7 @@ export default function FeedSidebar({ isOpen, onClose, type, item, addToCart, co
     // One kauch comment row (used for both top-level comments and replies).
     const renderKauchComment = (r: any, isReply: boolean) => (
         <div key={r.id} className="flex gap-2.5">
-            <div className={`${isReply ? 'w-7 h-7' : 'w-9 h-9 sm:w-8 sm:h-8'} relative rounded-full overflow-hidden shrink-0 bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center text-white text-xs font-bold`}>
+            <div className={`${isReply ? 'w-7 h-7' : 'w-9 h-9 sm:w-8 sm:h-8'} relative rounded-full overflow-hidden shrink-0 bg-gradient-to-br from-blue-600 to-blue-400 flex items-center justify-center text-white text-xs font-bold`}>
                 {r.avatar_url
                     ? <Image src={r.avatar_url} alt="" fill sizes="48px" className="object-cover" />
                     : (r.user_name || 'U').charAt(0).toUpperCase()}
@@ -473,10 +474,10 @@ export default function FeedSidebar({ isOpen, onClose, type, item, addToCart, co
     // drawer on desktop (md+). The comments sheet is shorter; the full product
     // view (more content) gets a taller sheet.
     const sheetHeight = commentsOnly ? 'h-[72vh]' : 'h-[90vh]';
-    const panelClass = `fixed z-[120] flex flex-col bg-white dark:bg-zinc-900 transform transition-transform duration-300 ease-in-out
-           inset-x-0 bottom-0 mx-auto max-w-2xl ${sheetHeight} rounded-t-2xl shadow-[0_-10px_30px_rgba(0,0,0,0.25)]
-           md:inset-y-0 md:right-0 md:!left-auto md:mx-0 md:max-w-none md:w-[420px] md:h-full md:rounded-none md:shadow-[-10px_0_30px_rgba(0,0,0,0.15)]
-           ${isOpen ? 'translate-y-0 md:translate-x-0' : 'translate-y-full md:translate-y-0 md:translate-x-full'}`;
+    const panelClass = `fixed z-[120] flex flex-col bg-white dark:bg-[#14121f] transform transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]
+           inset-x-0 bottom-0 mx-auto max-w-2xl ${sheetHeight} rounded-t-[1.75rem] shadow-[0_-10px_40px_rgba(10,0,69,0.3)]
+           md:inset-y-3 md:right-3 md:!left-auto md:mx-0 md:max-w-none md:w-[420px] md:h-auto md:rounded-[1.75rem] md:shadow-legacy-modal
+           ${isOpen ? 'translate-y-0 md:translate-x-0' : 'translate-y-full md:translate-y-0 md:translate-x-[110%]'}`;
 
     return (
         <>
@@ -486,8 +487,8 @@ export default function FeedSidebar({ isOpen, onClose, type, item, addToCart, co
                 <span className="w-10 h-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700" />
             </div>
             {/* Header */}
-            <div className="flex items-center justify-between p-4 sm:p-4 border-b border-zinc-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 sticky top-0 z-10">
-                <h2 className="text-xl sm:text-lg font-bold text-zinc-900 dark:text-white capitalize">{commentsOnly ? 'Comments' : type === 'product' ? 'Product Details' : type === 'kauch' ? 'Post Details' : 'Content Details'}</h2>
+            <div className="flex items-center justify-between px-5 py-4 border-b border-black/5 dark:border-white/10 sticky top-0 z-10">
+                <h2 className="text-xl font-extrabold text-zinc-900 dark:text-white capitalize">{commentsOnly ? 'Comments' : type === 'product' ? 'Product Details' : type === 'kauch' ? 'Post Details' : 'Content Details'}</h2>
                 <button onClick={onClose} className="p-2.5 bg-zinc-50 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-full text-zinc-600 dark:text-zinc-400 transition-colors">
                     <X size={22} />
                 </button>
@@ -626,7 +627,7 @@ export default function FeedSidebar({ isOpen, onClose, type, item, addToCart, co
                         ) : (
                             reviews.map((r, idx) => (
                                 <div key={idx} className="flex gap-3 bg-zinc-50 dark:bg-zinc-800 p-3 rounded-lg">
-                                    <div className="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center text-white text-sm sm:text-xs font-bold shrink-0">
+                                    <div className="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-blue-600 to-blue-400 flex items-center justify-center text-white text-sm sm:text-xs font-bold shrink-0">
                                         {(r.user_name || r.user_email || 'U').charAt(0).toUpperCase()}
                                     </div>
                                     <div className="flex-1 min-w-0">
@@ -696,10 +697,10 @@ export default function FeedSidebar({ isOpen, onClose, type, item, addToCart, co
 
             {/* Footer Actions */}
             {!commentsOnly && (
-            <div className="p-4 border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex flex-col gap-3 shrink-0">
+            <div className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] border-t border-black/5 dark:border-white/10 flex flex-col gap-3 shrink-0">
                 <div className="flex items-center gap-3">
                     <button
-                        className={`flex-1 flex justify-center items-center gap-2 py-3 sm:py-2.5 rounded-lg border font-semibold text-base sm:text-sm transition-all ${
+                        className={`flex-1 flex justify-center items-center gap-2 h-11 rounded-full border font-semibold text-base sm:text-sm transition-all ${
                             liked ? 'bg-red-50 dark:bg-red-900/20 border-red-200 text-red-500' : 'bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 hover:border-red-300 hover:text-red-500'
                         } ${likeLoading ? 'opacity-50' : ''}`}
                         onClick={type === 'product' ? handleProductLike : type === 'kauch' ? handleKauchLike : handleContentLike}
@@ -708,7 +709,7 @@ export default function FeedSidebar({ isOpen, onClose, type, item, addToCart, co
                         <span>{likesCount}</span>
                     </button>
                     <button
-                        className="flex-1 flex justify-center items-center gap-2 py-3 sm:py-2.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 font-semibold text-base sm:text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-all"
+                        className="flex-1 flex justify-center items-center gap-2 h-11 rounded-full border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 font-semibold text-base sm:text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-all"
                         onClick={handleShare}
                     >
                         <Share2 size={20} />
@@ -719,14 +720,14 @@ export default function FeedSidebar({ isOpen, onClose, type, item, addToCart, co
                 {type === 'product' && !isOwnProduct && (
                     <div className="flex items-center gap-3">
                         <button
-                            className="flex-1 flex justify-center items-center gap-2 py-3.5 sm:py-3 bg-amber-400 hover:bg-amber-500 text-white rounded-lg font-bold text-base sm:text-sm shadow-sm transition-colors"
-                            onClick={() => addToCart(item, 1)}
+                            className="flex-1 flex justify-center items-center gap-2 h-12 bg-amber-300 hover:bg-amber-400 text-[#14112b] rounded-full font-bold text-sm active:scale-95 transition-all"
+                            onClick={(e) => { if (user) flyToCart(e.currentTarget); addToCart(item, 1); }}
                         >
                             <ShoppingCart size={20} />
                             Add to Cart
                         </button>
                         <button
-                            className="flex-1 flex justify-center items-center gap-2 py-3.5 sm:py-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white rounded-lg font-bold text-base sm:text-sm shadow-sm transition-colors"
+                            className="flex-1 flex justify-center items-center gap-2 h-12 brand-gradient disabled:opacity-60 text-white rounded-full font-bold text-sm shadow-glow active:scale-95 transition-all"
                             onClick={handleBuyNow}
                             disabled={buyingNow}
                         >
@@ -739,7 +740,7 @@ export default function FeedSidebar({ isOpen, onClose, type, item, addToCart, co
 
                 {!isOwnProduct && type !== 'kauch' && (
                     <button 
-                        className="w-full flex justify-center items-center gap-2 py-3.5 sm:py-3 bg-[#1c6ef2] hover:bg-[#1558c9] text-white rounded-lg font-bold text-base sm:text-sm shadow-sm transition-colors"
+                        className="w-full flex justify-center items-center gap-2 h-12 bg-black/5 dark:bg-white/10 hover:bg-blue-50 dark:hover:bg-white/15 text-zinc-900 dark:text-white rounded-full font-bold text-sm transition-colors"
                         onClick={() => {
                             if (!requireAuth('message the vendor')) return;
                             if (item.vendor_id) {

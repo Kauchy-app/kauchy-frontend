@@ -1,55 +1,45 @@
 "use client";
 import React from 'react';
+import { motion } from 'framer-motion';
 import { LayoutGrid, Smartphone, BookOpen, Armchair, Shirt, Dumbbell, Utensils } from 'lucide-react';
+import { spring } from './ui/motion';
 
 interface CategoryNavProps {
-  categories: { id: string; label: string }[];
-  currentCategory: string;
-  onSelectCategory: (id: string) => void;
+    categories: { id: string; label: string }[];
+    currentCategory: string;
+    onSelectCategory: (id: string) => void;
 }
 
+const ICONS: Record<string, React.ElementType> = {
+    all: LayoutGrid, electronics: Smartphone, books: BookOpen, furniture: Armchair,
+    clothing: Shirt, sports: Dumbbell, food: Utensils,
+};
+
+/** Horizontally scrolling category chips with a sliding active pill. */
 export default function CategoryNav({ categories, currentCategory, onSelectCategory }: CategoryNavProps) {
-  
-  // Map category IDs to specific icons and colors
-  const getCategoryDetails = (id: string) => {
-    switch (id) {
-      case 'all': return { icon: <LayoutGrid className="w-6 h-6" />, color: 'bg-blue-100 text-blue-600 group-hover:bg-blue-600 group-hover:text-white', active: 'bg-blue-600 text-white shadow-md' };
-      case 'electronics': return { icon: <Smartphone className="w-6 h-6" />, color: 'bg-purple-100 text-purple-600 group-hover:bg-purple-600 group-hover:text-white', active: 'bg-purple-600 text-white shadow-md' };
-      case 'books': return { icon: <BookOpen className="w-6 h-6" />, color: 'bg-orange-100 text-orange-600 group-hover:bg-orange-600 group-hover:text-white', active: 'bg-orange-600 text-white shadow-md' };
-      case 'furniture': return { icon: <Armchair className="w-6 h-6" />, color: 'bg-emerald-100 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white', active: 'bg-emerald-600 text-white shadow-md' };
-      case 'clothing': return { icon: <Shirt className="w-6 h-6" />, color: 'bg-pink-100 text-pink-600 group-hover:bg-pink-600 group-hover:text-white', active: 'bg-pink-600 text-white shadow-md' };
-      case 'sports': return { icon: <Dumbbell className="w-6 h-6" />, color: 'bg-red-100 text-red-600 group-hover:bg-red-600 group-hover:text-white', active: 'bg-red-600 text-white shadow-md' };
-      case 'food': return { icon: <Utensils className="w-6 h-6" />, color: 'bg-amber-100 text-amber-600 group-hover:bg-amber-600 group-hover:text-white', active: 'bg-amber-600 text-white shadow-md' };
-      default: return { icon: <LayoutGrid className="w-6 h-6" />, color: 'bg-zinc-100 text-zinc-600 group-hover:bg-zinc-600 group-hover:text-white', active: 'bg-zinc-600 text-white shadow-md' };
-    }
-  };
-
-  return (
-    <div className="py-6 overflow-x-auto hide-scrollbar mb-8">
-      <div className="flex gap-4 min-w-max px-2 md:justify-center">
-        {categories.map((cat) => {
-          const details = getCategoryDetails(cat.id);
-          const isActive = currentCategory === cat.id;
-
-          return (
-            <button
-              key={cat.id}
-              onClick={() => onSelectCategory(cat.id)}
-              className="group flex flex-col items-center gap-3 min-w-[80px] focus:outline-none"
-            >
-              <div 
-                className={`w-16 h-16 rounded-full flex items-center justify-center transition-all duration-300 transform group-hover:-translate-y-1 
-                ${isActive ? details.active : details.color}`}
-              >
-                {details.icon}
-              </div>
-              <span className={`text-sm font-medium transition-colors duration-300 ${isActive ? 'text-zinc-900 dark:text-white font-bold' : 'text-zinc-600 dark:text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white'}`}>
-                {cat.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
+    return (
+        <div className="overflow-x-auto scrollbar-hide -mx-2.5 px-2.5 sm:mx-0 sm:px-0" role="tablist" aria-label="Categories">
+            <div className="flex gap-2 min-w-max py-1">
+                {categories.map(cat => {
+                    const Icon = ICONS[cat.id] || LayoutGrid;
+                    const active = currentCategory === cat.id;
+                    return (
+                        <button
+                            key={cat.id}
+                            role="tab"
+                            aria-selected={active}
+                            onClick={() => onSelectCategory(cat.id)}
+                            className={`relative flex items-center gap-2 h-10 px-4 rounded-full text-sm font-semibold transition-colors ${
+                                active ? 'text-white' : 'text-zinc-600 dark:text-zinc-300 bg-white dark:bg-white/5 border border-black/5 dark:border-white/10 hover:text-blue-700 dark:hover:text-white'
+                            }`}
+                        >
+                            {active && <motion.span layoutId="cat-pill" transition={spring} className="absolute inset-0 rounded-full bg-blue-600" />}
+                            <Icon size={16} className="relative" />
+                            <span className="relative">{cat.label}</span>
+                        </button>
+                    );
+                })}
+            </div>
+        </div>
+    );
 }

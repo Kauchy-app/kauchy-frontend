@@ -5,7 +5,9 @@ import { useAuth } from '@/context/AuthContext';
 import { useAuthGate } from '@/context/AuthGateContext';
 import Image from 'next/image';
 import { formatNaira } from '@/utils/formatCurrency';
-import { Grid, List, QrCode } from 'lucide-react';
+import { Grid, List, QrCode, Store } from 'lucide-react';
+import { useToast } from '@/context/ToastContext';
+import { EmptyState, Skeleton } from '@/components/ui/motion';
 
 function VendorProfileContent() {
     const searchParams = useSearchParams();
@@ -13,6 +15,7 @@ function VendorProfileContent() {
     const vendorId = searchParams.get('vendorId');
     const itemId = searchParams.get('itemId');
     const { user } = useAuth();
+    const { showToast } = useToast();
     const { requireAuth } = useAuthGate();
 
     const [vendor, setVendor] = useState<any | null>(null);
@@ -106,10 +109,10 @@ function VendorProfileContent() {
             if (res.ok) {
                 window.location.href = '/chat';
             } else {
-                alert("Failed to create conversation");
+                showToast("Could not start a chat. Please try again.", "error");
             }
         } catch (e) {
-            alert("Error contacting vendor");
+            showToast("Network error. Please try again.", "error");
         }
     };
 
@@ -122,12 +125,17 @@ function VendorProfileContent() {
             }).catch(console.error);
         } else {
             navigator.clipboard.writeText(window.location.href);
-            alert("Link copied to clipboard!");
+            showToast("Link copied", "success");
         }
     };
 
-    if (loading) return <div className="p-12 text-center text-zinc-500 dark:text-zinc-400">Loading...</div>;
-    if (!vendor) return <div className="p-12 text-center text-red-500">Vendor not found</div>;
+    if (loading) return (
+        <div className="max-w-5xl w-full mx-auto p-4 sm:p-8">
+            <Skeleton className="h-48 rounded-[1.75rem] mb-6" />
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">{Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-56 rounded-[1.25rem]" />)}</div>
+        </div>
+    );
+    if (!vendor) return <EmptyState icon={<Store size={28} />} title="Vendor not found" body="This storefront may have moved or no longer exists." action={<a href="/marketplace" className="inline-flex h-11 items-center px-5 rounded-full bg-blue-600 text-white text-sm font-bold">Browse the market</a>} />;
 
     return (
         <>
@@ -270,7 +278,7 @@ function VendorProfileContent() {
                                         </div>
                                         <div className="p-4">
                                             <div className="text-sm font-semibold text-zinc-900 dark:text-white mb-1.5 line-clamp-1">{p.product_name}</div>
-                                            <div className="text-base font-bold text-amber-400">{formatNaira(p.price)}</div>
+                                            <div className="text-base font-extrabold text-blue-700 dark:text-amber-300">{formatNaira(p.price)}</div>
                                         </div>
                                     </div>
                                 )) : (

@@ -1,5 +1,7 @@
 "use client";
 import React, { createContext, useContext, useState, useCallback } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 
 type ToastType = 'success' | 'error' | 'info';
 
@@ -15,66 +17,52 @@ interface ToastContextType {
 
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
+const STYLES: Record<ToastType, { icon: React.ElementType; ring: string; iconColor: string }> = {
+    success: { icon: CheckCircle2, ring: 'ring-emerald-500/20', iconColor: 'text-emerald-500' },
+    error: { icon: AlertCircle, ring: 'ring-red-500/20', iconColor: 'text-red-500' },
+    info: { icon: Info, ring: 'ring-blue-500/20', iconColor: 'text-blue-600 dark:text-blue-300' },
+};
+
 export function ToastProvider({ children }: { children: React.ReactNode }) {
     const [toasts, setToasts] = useState<Toast[]>([]);
 
-    const showToast = useCallback((message: string, type: ToastType = 'info') => {
-        const id = Date.now();
-        setToasts(prev => [...prev, { id, message, type }]);
-        setTimeout(() => {
-            setToasts(prev => prev.filter(t => t.id !== id));
-        }, 3500);
-    }, []);
+    const removeToast = useCallback((id: number) => setToasts(prev => prev.filter(t => t.id !== id)), []);
 
-    const removeToast = (id: number) => {
-        setToasts(prev => prev.filter(t => t.id !== id));
-    };
+    const showToast = useCallback((message: string, type: ToastType = 'info') => {
+        const id = Date.now() + Math.random();
+        setToasts(prev => [...prev.slice(-3), { id, message, type }]);
+        setTimeout(() => removeToast(id), 3800);
+    }, [removeToast]);
 
     return (
         <ToastContext.Provider value={{ showToast }}>
             {children}
-            <div className="toast-container">
-                {toasts.map(toast => (
-                    <div
-                        key={toast.id}
-                        className={`toast ${toast.type}`}
-                        onClick={() => removeToast(toast.id)}
-                        role="status"
-                        aria-live="polite"
-                    >
-                        <div>{toast.message}</div>
-                    </div>
-                ))}
+            <div className="fixed z-[10001] top-4 inset-x-4 sm:inset-x-auto sm:right-5 sm:w-[360px] flex flex-col gap-2 pointer-events-none" aria-live="polite">
+                <AnimatePresence initial={false}>
+                    {toasts.map(t => {
+                        const S = STYLES[t.type];
+                        const Icon = S.icon;
+                        return (
+                            <motion.div
+                                key={t.id}
+                                layout
+                                initial={{ opacity: 0, y: -16, scale: 0.96 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                exit={{ opacity: 0, x: 60, transition: { duration: 0.2 } }}
+                                transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                                role="status"
+                                className={`pointer-events-auto flex items-start gap-3 p-3.5 pr-2.5 rounded-2xl bg-white dark:bg-[#1a1828] text-zinc-900 dark:text-white shadow-legacy-modal ring-1 ${S.ring}`}
+                            >
+                                <Icon size={20} className={`shrink-0 mt-0.5 ${S.iconColor}`} />
+                                <p className="flex-1 text-sm font-medium leading-snug">{t.message}</p>
+                                <button onClick={() => removeToast(t.id)} className="p-1 rounded-full text-zinc-400 hover:text-zinc-700 dark:hover:text-white" aria-label="Dismiss">
+                                    <X size={14} />
+                                </button>
+                            </motion.div>
+                        );
+                    })}
+                </AnimatePresence>
             </div>
-            <style jsx global>{`
-        .toast-container {
-          position: fixed;
-          top: 20px;
-          right: 20px;
-          z-index: 9999;
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-        }
-        .toast {
-          padding: 12px 16px;
-          border-radius: 4px;
-          color: white;
-          font-size: 14px;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-          cursor: pointer;
-          animation: slideIn 0.3s ease;
-          min-width: 250px;
-        }
-        .toast.success { background-color: #4caf50; }
-        .toast.error { background-color: #f44336; }
-        .toast.info { background-color: #2196f3; }
-        
-        @keyframes slideIn {
-          from { transform: translateX(100%); opacity: 0; }
-          to { transform: translateX(0); opacity: 1; }
-        }
-      `}</style>
         </ToastContext.Provider>
     );
 }

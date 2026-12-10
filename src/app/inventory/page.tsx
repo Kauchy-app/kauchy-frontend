@@ -1,4 +1,8 @@
 "use client";
+import Link from 'next/link';
+import { motion } from 'framer-motion';
+import { Boxes, Eye, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CountUp, EmptyState, Skeleton, Stagger, StaggerItem } from '@/components/ui/motion';
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { AuthWall } from '@/context/AuthGateContext';
@@ -241,59 +245,88 @@ export default function InventoryPage() {
     if (!user) return <AuthWall reason="manage your inventory" loading={authLoading} />;
 
     return (
-        <div className="container mx-auto px-2.5 py-5 sm:px-5 sm:py-10 w-full max-w-[1400px]">
-            <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
-                <h1 className="text-3xl font-bold text-[#1d1d1d] dark:text-white">Inventory Management</h1>
-                <button
-                    className="bg-[#1c6ef2] text-white px-6 py-2.5 rounded-full font-semibold shadow-md hover:-translate-y-0.5 hover:shadow-md transition-all"
-                    onClick={() => setIsAddProductOpen(true)}
-                >
-                    + Add Product
-                </button>
+        <div className="mx-auto px-3 py-5 sm:px-6 sm:py-10 w-full max-w-[1400px]">
+            {/* Header + stats */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+                <div>
+                    <h1 className="text-3xl font-extrabold text-zinc-900 dark:text-white">Inventory</h1>
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Manage your listings, stock and content.</p>
+                </div>
+                <div className="flex gap-2">
+                    <Link href="/kauch/create" className="h-11 px-5 rounded-full bg-white dark:bg-white/5 border border-black/5 dark:border-white/10 text-sm font-bold text-zinc-800 dark:text-white flex items-center gap-2 hover:border-blue-500">Kauch Studio</Link>
+                    <motion.button whileTap={{ scale: 0.95 }} className="h-11 px-5 rounded-full brand-gradient text-white text-sm font-bold shadow-glow flex items-center gap-2" onClick={() => setIsAddProductOpen(true)}>
+                        <Plus size={18} strokeWidth={3} /> Add product
+                    </motion.button>
+                </div>
             </div>
 
-            {loading ? <p className="text-center py-10 text-zinc-500 dark:text-zinc-400">Loading...</p> : (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4 sm:gap-6">
-                    {products.map(p => (
-                        <div key={p.id} className="bg-white dark:bg-zinc-900 rounded-xl overflow-hidden shadow-legacy-card hover:shadow-legacy-hover hover:-translate-y-1 transition-all duration-300">
-                            <div className="relative w-full h-40 bg-zinc-50 dark:bg-zinc-800 overflow-hidden">
-                                <Image src={p.image_url?.[0] || '/placeholder.svg'} fill sizes="(max-width: 768px) 50vw, 240px" className="object-cover" alt={p.product_name} />
-                            </div>
-                            <div className="p-4">
-                                <div className="font-semibold text-[#1d1d1d] dark:text-white mb-1 truncate">{p.product_name}</div>
-                                <div className="text-[#ffb800] font-bold mb-2">{formatNaira(p.price)}</div>
-                                <div className="text-xs text-zinc-500 dark:text-zinc-400 mb-3">Qty: {p.quantity} | Views: {p.view_count || 0}</div>
-                                <div className="flex gap-2">
-                                    <button
-                                        className="flex-1 py-1.5 bg-[#1c6ef2] text-white text-xs rounded hover:bg-[#165bbd] transition-colors"
-                                        onClick={() => openEditProduct(p)}
-                                    >
-                                        Edit
-                                    </button>
-                                    <button
-                                        className="flex-1 py-1.5 bg-[#ff4d4d] text-white text-xs rounded hover:bg-[#e63e3e] transition-colors"
-                                        onClick={() => setProductToDelete(p)}
-                                    >
-                                        Delete
-                                    </button>
-                                </div>
-                            </div>
+            {!loading && products.length > 0 && (
+                <div className="grid grid-cols-3 gap-3 mb-6">
+                    {[
+                        { label: 'Listings', value: products.length },
+                        { label: 'Units in stock', value: products.reduce((a: number, p: any) => a + Number(p.quantity || 0), 0) },
+                        { label: 'Total views', value: products.reduce((a: number, p: any) => a + Number(p.view_count || 0), 0) },
+                    ].map(st => (
+                        <div key={st.label} className="rounded-2xl bg-white dark:bg-white/[0.04] border border-black/5 dark:border-white/10 p-4">
+                            <p className="text-2xl font-extrabold text-zinc-900 dark:text-white tabular-nums"><CountUp value={st.value} /></p>
+                            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mt-1">{st.label}</p>
                         </div>
                     ))}
-
-                    {products.length === 0 && (
-                        <div className="col-span-full text-center py-10 text-zinc-500 dark:text-zinc-400">
-                            <div className="text-5xl mb-3">📦</div>
-                            <div>No products found. Add one!</div>
-                        </div>
-                    )}
                 </div>
             )}
-            
+
+            {loading ? (
+                <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3 sm:gap-5">
+                    {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-64 rounded-[1.25rem]" />)}
+                </div>
+            ) : products.length === 0 ? (
+                <div className="rounded-[1.5rem] bg-white dark:bg-white/[0.04] border border-black/5 dark:border-white/10">
+                    <EmptyState
+                        icon={<Boxes size={28} />}
+                        title="No products yet"
+                        body="Add your first product so buyers can find it in the market and in your Kauchs."
+                        action={<button onClick={() => setIsAddProductOpen(true)} className="h-11 px-5 rounded-full brand-gradient text-white text-sm font-bold shadow-glow">Add your first product</button>}
+                    />
+                </div>
+            ) : (
+                <Stagger className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3 sm:gap-5" gap={0.03}>
+                    {products.map(p => {
+                        const qty = Number(p.quantity || 0);
+                        return (
+                            <StaggerItem key={p.id}>
+                                <div className="group bg-white dark:bg-white/[0.04] border border-black/5 dark:border-white/10 rounded-[1.25rem] overflow-hidden shadow-legacy-card hover:shadow-legacy-hover hover:-translate-y-1 transition-all duration-300">
+                                    <div className="relative w-full aspect-[4/3] bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+                                        <Image src={p.image_url?.[0] || '/placeholder.svg'} fill sizes="(max-width: 768px) 50vw, 260px" className="object-cover group-hover:scale-105 transition-transform duration-500" alt={p.product_name} />
+                                        <span className={`absolute left-2.5 top-2.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${qty === 0 ? 'bg-red-500 text-white' : qty <= 3 ? 'bg-amber-300 text-[#14112b]' : 'bg-white/90 text-zinc-800'}`}>
+                                            {qty === 0 ? 'Sold out' : qty <= 3 ? `Only ${qty} left` : `${qty} in stock`}
+                                        </span>
+                                    </div>
+                                    <div className="p-3.5">
+                                        <p className="font-semibold text-zinc-900 dark:text-white truncate">{p.product_name}</p>
+                                        <div className="flex items-center justify-between mt-1">
+                                            <span className="text-blue-700 dark:text-amber-300 font-extrabold">{formatNaira(p.price)}</span>
+                                            <span className="flex items-center gap-1 text-xs text-zinc-500"><Eye size={13} /> {p.view_count || 0}</span>
+                                        </div>
+                                        <div className="flex gap-2 mt-3">
+                                            <button className="flex-1 h-9 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-200 text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-blue-100" onClick={() => openEditProduct(p)}>
+                                                <Pencil size={13} /> Edit
+                                            </button>
+                                            <button className="h-9 w-9 rounded-full text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 flex items-center justify-center" onClick={() => setProductToDelete(p)} aria-label="Delete product">
+                                                <Trash2 size={15} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </StaggerItem>
+                        );
+                    })}
+                </Stagger>
+            )}
+
             {/* Delete Confirmation Modal */}
             {productToDelete && (
                 <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={() => !isDeleting && setProductToDelete(null)}>
-                    <div className="bg-white dark:bg-zinc-900 rounded-2xl w-full max-w-sm flex flex-col shadow-2xl animate-fadeIn p-6 text-center" onClick={e => e.stopPropagation()}>
+                    <div className="bg-white dark:bg-[#14121f] rounded-[1.75rem] w-full max-w-sm flex flex-col shadow-legacy-modal animate-slideInUp p-6 text-center" onClick={e => e.stopPropagation()}>
                         <div className="w-16 h-16 bg-red-100 dark:bg-red-900/30 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
                             <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
                         </div>
@@ -328,32 +361,32 @@ export default function InventoryPage() {
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={closeAddProductModal}>
                     <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-xl animate-fadeIn" onClick={e => e.stopPropagation()}>
                         <div className="p-5 border-b border-zinc-100 dark:border-zinc-800 flex justify-between items-center">
-                            <h3 className="text-xl font-bold text-[#1d1d1d] dark:text-white">Add New Product</h3>
+                            <h3 className="text-xl font-bold text-zinc-900 dark:text-white">Add New Product</h3>
                             <button onClick={closeAddProductModal} className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 flex items-center justify-center text-lg transition-colors">✕</button>
                         </div>
                         <div className="p-5 overflow-y-auto flex-1">
                             <form id="addProductForm" onSubmit={handleCreateProduct}>
                                 <div className="mb-4">
-                                    <label className="block text-sm font-semibold mb-1.5 text-[#1d1d1d] dark:text-white">Product Name *</label>
-                                    <input name="product_name" required className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-[#1c6ef2] transition-colors text-[#1d1d1d] dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500"placeholder="Enter product name" />
+                                    <label className="block text-sm font-semibold mb-1.5 text-zinc-900 dark:text-white">Product Name *</label>
+                                    <input name="product_name" required className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-blue-600 transition-colors text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500"placeholder="Enter product name" />
                                 </div>
                                 <div className="mb-4">
-                                    <label className="block text-sm font-semibold mb-1.5 text-[#1d1d1d] dark:text-white">Description *</label>
-                                    <textarea name="description" required className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-[#1c6ef2] min-h-[80px] transition-colors text-[#1d1d1d] dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500" placeholder="Describe your product"></textarea>
+                                    <label className="block text-sm font-semibold mb-1.5 text-zinc-900 dark:text-white">Description *</label>
+                                    <textarea name="description" required className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-blue-600 min-h-[80px] transition-colors text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500" placeholder="Describe your product"></textarea>
                                 </div>
                                 <div className="grid grid-cols-2 gap-4 mb-4">
                                     <div>
-                                        <label className="block text-sm font-semibold mb-1.5 text-[#1d1d1d] dark:text-white">Price (₦) *</label>
-                                        <input name="price" type="number" required placeholder="0.00" step="0.01" min="0" className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-[#1c6ef2] transition-colors text-[#1d1d1d] dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500"/>
+                                        <label className="block text-sm font-semibold mb-1.5 text-zinc-900 dark:text-white">Price (₦) *</label>
+                                        <input name="price" type="number" required placeholder="0.00" step="0.01" min="0" className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-blue-600 transition-colors text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500"/>
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-semibold mb-1.5 text-[#1d1d1d] dark:text-white">Quantity <span className="font-normal text-zinc-400">(optional)</span></label>
-                                        <input name="quantity" type="number" placeholder="Leave blank if infinite" min="1" className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-[#1c6ef2] transition-colors text-[#1d1d1d] dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500"/>
+                                        <label className="block text-sm font-semibold mb-1.5 text-zinc-900 dark:text-white">Quantity <span className="font-normal text-zinc-400">(optional)</span></label>
+                                        <input name="quantity" type="number" placeholder="Leave blank if infinite" min="1" className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-blue-600 transition-colors text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500"/>
                                     </div>
                                 </div>
                                 <div className="mb-4">
-                                    <label className="block text-sm font-semibold mb-1.5 text-[#1d1d1d] dark:text-white">Category *</label>
-                                    <select name="category" required onChange={handleCategoryChange} className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-[#1c6ef2] transition-colors bg-white dark:bg-zinc-800 text-[#1d1d1d] dark:text-white">
+                                    <label className="block text-sm font-semibold mb-1.5 text-zinc-900 dark:text-white">Category *</label>
+                                    <select name="category" required onChange={handleCategoryChange} className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-blue-600 transition-colors bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white">
                                         <option value="">Select Category</option>
                                         <option value="electronics">Electronics</option>
                                         <option value="books">Books</option>
@@ -367,7 +400,7 @@ export default function InventoryPage() {
                                 {/* Optional custom attributes — vendors add whatever fits the product */}
                                 <div className="mb-6">
                                     <div className="flex items-center justify-between mb-1.5">
-                                        <label className="block text-sm font-semibold text-[#1d1d1d] dark:text-white">Additional details <span className="font-normal text-zinc-400">(optional)</span></label>
+                                        <label className="block text-sm font-semibold text-zinc-900 dark:text-white">Additional details <span className="font-normal text-zinc-400">(optional)</span></label>
                                         <span className="text-xs text-zinc-400">e.g. Size, Colour, Material</span>
                                     </div>
                                     <div className="flex flex-col gap-2">
@@ -377,13 +410,13 @@ export default function InventoryPage() {
                                                     value={s.key}
                                                     onChange={e => updateSpec(i, 'key', e.target.value)}
                                                     placeholder="Label (e.g. Size)"
-                                                    className="w-2/5 px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-[#1c6ef2] transition-colors text-[#1d1d1d] dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500 text-sm"
+                                                    className="w-2/5 px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-blue-600 transition-colors text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500 text-sm"
                                                 />
                                                 <input
                                                     value={s.value}
                                                     onChange={e => updateSpec(i, 'value', e.target.value)}
                                                     placeholder="Value (e.g. Medium)"
-                                                    className="flex-1 px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-[#1c6ef2] transition-colors text-[#1d1d1d] dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500 text-sm"
+                                                    className="flex-1 px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-blue-600 transition-colors text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500 text-sm"
                                                 />
                                                 <button
                                                     type="button"
@@ -398,16 +431,16 @@ export default function InventoryPage() {
                                         <button
                                             type="button"
                                             onClick={addSpec}
-                                            className="self-start mt-1 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 text-sm font-medium text-[#1c6ef2] hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
+                                            className="self-start mt-1 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 text-sm font-medium text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
                                         >
                                             + Add detail
                                         </button>
                                     </div>
                                 </div>
                                 <div className="mb-6">
-                                    <label className="block text-sm font-semibold mb-1.5 text-[#1d1d1d] dark:text-white">Product Images *</label>
+                                    <label className="block text-sm font-semibold mb-1.5 text-zinc-900 dark:text-white">Product Images *</label>
                                     <div 
-                                        className={`relative border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors ${isDraggingImages ? 'border-[#1c6ef2] bg-blue-50 dark:bg-blue-900/20/50' : 'border-zinc-300 dark:border-zinc-700 hover:border-[#1c6ef2] hover:bg-zinc-50 dark:hover:bg-zinc-800'}`}
+                                        className={`relative border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors ${isDraggingImages ? 'border-blue-600 bg-blue-50 dark:bg-blue-900/20/50' : 'border-zinc-300 dark:border-zinc-700 hover:border-blue-600 hover:bg-zinc-50 dark:hover:bg-zinc-800'}`}
                                         onDragOver={e => { e.preventDefault(); setIsDraggingImages(true); }}
                                         onDragLeave={() => setIsDraggingImages(false)}
                                         onDrop={handleImageDrop}
@@ -429,7 +462,7 @@ export default function InventoryPage() {
                                     )}
                                 </div>
                                 <div className="flex flex-col sm:flex-row gap-3 pt-2">
-                                    <button type="submit" disabled={isSubmitting} className="w-full py-2.5 bg-[#1c6ef2] hover:-translate-y-[2px] hover:shadow-[0_8px_16px_rgba(28,110,242,0.3)] text-white font-bold rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+                                    <button type="submit" disabled={isSubmitting} className="w-full py-2.5 bg-blue-600 hover:-translate-y-[2px] hover:shadow-[0_8px_16px_rgba(28,110,242,0.3)] text-white font-bold rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
                                         {isSubmitting ? <><span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span> Creating...</> : "Add Product"}
                                     </button>
                                     <button type="button" onClick={closeAddProductModal} disabled={isSubmitting} className="w-full py-2.5 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 font-semibold text-zinc-700 dark:text-zinc-300 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Cancel</button>
@@ -445,32 +478,32 @@ export default function InventoryPage() {
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setIsEditProductOpen(false)}>
                     <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-xl animate-fadeIn" onClick={e => e.stopPropagation()}>
                         <div className="p-5 border-b border-zinc-100 dark:border-zinc-800 flex justify-between items-center">
-                            <h3 className="text-xl font-bold text-[#1d1d1d] dark:text-white">Edit Product</h3>
+                            <h3 className="text-xl font-bold text-zinc-900 dark:text-white">Edit Product</h3>
                             <button onClick={() => setIsEditProductOpen(false)} className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 flex items-center justify-center text-lg transition-colors">✕</button>
                         </div>
                         <div className="p-5 overflow-y-auto flex-1">
                             <form onSubmit={handleUpdateProduct}>
                                 <div className="mb-4">
-                                    <label className="block text-sm font-semibold mb-1.5 text-[#1d1d1d] dark:text-white">Product Name</label>
-                                    <input name="product_name" defaultValue={editingProduct.product_name} required className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-[#1c6ef2] transition-colors text-[#1d1d1d] dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500"/>
+                                    <label className="block text-sm font-semibold mb-1.5 text-zinc-900 dark:text-white">Product Name</label>
+                                    <input name="product_name" defaultValue={editingProduct.product_name} required className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-blue-600 transition-colors text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500"/>
                                 </div>
                                 <div className="mb-4">
-                                    <label className="block text-sm font-semibold mb-1.5 text-[#1d1d1d] dark:text-white">Description</label>
-                                    <textarea name="description" defaultValue={editingProduct.description} className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-[#1c6ef2] min-h-[80px] transition-colors text-[#1d1d1d] dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500"></textarea>
+                                    <label className="block text-sm font-semibold mb-1.5 text-zinc-900 dark:text-white">Description</label>
+                                    <textarea name="description" defaultValue={editingProduct.description} className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-blue-600 min-h-[80px] transition-colors text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500"></textarea>
                                 </div>
                                 <div className="grid grid-cols-2 gap-4 mb-4">
                                     <div>
-                                        <label className="block text-sm font-semibold mb-1.5 text-[#1d1d1d] dark:text-white">Price (₦)</label>
-                                        <input name="price" type="number" defaultValue={editingProduct.price} required step="0.01" min="0" className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-[#1c6ef2] transition-colors text-[#1d1d1d] dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500"/>
+                                        <label className="block text-sm font-semibold mb-1.5 text-zinc-900 dark:text-white">Price (₦)</label>
+                                        <input name="price" type="number" defaultValue={editingProduct.price} required step="0.01" min="0" className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-blue-600 transition-colors text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500"/>
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-semibold mb-1.5 text-[#1d1d1d] dark:text-white">Quantity <span className="font-normal text-zinc-400">(optional)</span></label>
-                                        <input name="quantity" type="number" defaultValue={editingProduct.quantity} placeholder="Leave blank if infinite" min="1" className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-[#1c6ef2] transition-colors text-[#1d1d1d] dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500"/>
+                                        <label className="block text-sm font-semibold mb-1.5 text-zinc-900 dark:text-white">Quantity <span className="font-normal text-zinc-400">(optional)</span></label>
+                                        <input name="quantity" type="number" defaultValue={editingProduct.quantity} placeholder="Leave blank if infinite" min="1" className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-blue-600 transition-colors text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500"/>
                                     </div>
                                 </div>
                                 <div className="mb-4">
-                                    <label className="block text-sm font-semibold mb-1.5 text-[#1d1d1d] dark:text-white">Category</label>
-                                    <select name="category" defaultValue={editingProduct.category} required onChange={handleEditCategoryChange} className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-[#1c6ef2] transition-colors bg-white dark:bg-zinc-800 text-[#1d1d1d] dark:text-white">
+                                    <label className="block text-sm font-semibold mb-1.5 text-zinc-900 dark:text-white">Category</label>
+                                    <select name="category" defaultValue={editingProduct.category} required onChange={handleEditCategoryChange} className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-blue-600 transition-colors bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white">
                                         <option value="electronics">Electronics</option>
                                         <option value="books">Books</option>
                                         <option value="furniture">Furniture</option>
@@ -483,7 +516,7 @@ export default function InventoryPage() {
                                 {/* Optional custom attributes */}
                                 <div className="mb-4">
                                     <div className="flex items-center justify-between mb-1.5">
-                                        <label className="block text-sm font-semibold text-[#1d1d1d] dark:text-white">Additional details <span className="font-normal text-zinc-400">(optional)</span></label>
+                                        <label className="block text-sm font-semibold text-zinc-900 dark:text-white">Additional details <span className="font-normal text-zinc-400">(optional)</span></label>
                                         <span className="text-xs text-zinc-400">e.g. Size, Colour</span>
                                     </div>
                                     <div className="flex flex-col gap-2">
@@ -493,13 +526,13 @@ export default function InventoryPage() {
                                                     value={s.key}
                                                     onChange={e => updateEditSpec(i, 'key', e.target.value)}
                                                     placeholder="Label"
-                                                    className="w-2/5 px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-[#1c6ef2] transition-colors text-[#1d1d1d] dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500 text-sm"
+                                                    className="w-2/5 px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-blue-600 transition-colors text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500 text-sm"
                                                 />
                                                 <input
                                                     value={s.value}
                                                     onChange={e => updateEditSpec(i, 'value', e.target.value)}
                                                     placeholder="Value"
-                                                    className="flex-1 px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-[#1c6ef2] transition-colors text-[#1d1d1d] dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500 text-sm"
+                                                    className="flex-1 px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-blue-600 transition-colors text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500 text-sm"
                                                 />
                                                 <button
                                                     type="button"
@@ -514,7 +547,7 @@ export default function InventoryPage() {
                                         <button
                                             type="button"
                                             onClick={addEditSpec}
-                                            className="self-start mt-1 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 text-sm font-medium text-[#1c6ef2] hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
+                                            className="self-start mt-1 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 text-sm font-medium text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
                                         >
                                             + Add detail
                                         </button>
@@ -524,10 +557,10 @@ export default function InventoryPage() {
                                     Views: <strong>{editingProduct.view_count || 0}</strong>
                                 </div>
                                 <div className="flex flex-col sm:flex-row gap-3 pt-2">
-                                    <button type="submit" disabled={isSubmitting} className="w-full py-2.5 bg-[#1c6ef2] hover:-translate-y-[2px] hover:shadow-[0_8px_16px_rgba(28,110,242,0.3)] text-white font-bold rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+                                    <button type="submit" disabled={isSubmitting} className="w-full py-2.5 bg-blue-600 hover:-translate-y-[2px] hover:shadow-[0_8px_16px_rgba(28,110,242,0.3)] text-white font-bold rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
                                         {isSubmitting ? <><span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span> Saving...</> : "Save Changes"}
                                     </button>
-                                    <button type="button" onClick={() => { setProductToDelete(editingProduct); setIsEditProductOpen(false); }} disabled={isSubmitting} className="w-full py-2.5 bg-[#ff4d4d] hover:bg-[#e63e3e] text-white font-bold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Delete Product</button>
+                                    <button type="button" onClick={() => { setProductToDelete(editingProduct); setIsEditProductOpen(false); }} disabled={isSubmitting} className="w-full py-2.5 bg-red-500 hover:bg-[#e63e3e] text-white font-bold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Delete Product</button>
                                     <button type="button" onClick={() => setIsEditProductOpen(false)} disabled={isSubmitting} className="w-full py-2.5 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 font-semibold text-zinc-700 dark:text-zinc-300 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Close</button>
                                 </div>
                             </form>

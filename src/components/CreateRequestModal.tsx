@@ -64,8 +64,8 @@ export default function CreateRequestModal({ isOpen, onClose, onSuccess }: Props
     };
 
     return (
-        <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
-            <div className="bg-white dark:bg-zinc-900 rounded-2xl w-full max-w-lg shadow-xl overflow-hidden" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-[999] flex items-end sm:items-center justify-center sm:p-4 bg-black/60 backdrop-blur-sm animate-scannerFadeIn">
+            <div className="bg-white dark:bg-[#14121f] rounded-t-[1.75rem] sm:rounded-[1.75rem] w-full sm:max-w-lg shadow-legacy-modal overflow-hidden animate-slideInUp max-h-[92dvh] overflow-y-auto" onClick={e => e.stopPropagation()}>
                 <div className="flex items-center justify-between p-6 border-b border-zinc-100 dark:border-zinc-800">
                     <h2 className="text-xl font-bold text-zinc-900 dark:text-white">Post a Request</h2>
                     <button onClick={onClose} className="p-2 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 transition-colors">

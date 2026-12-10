@@ -6,7 +6,10 @@ import Footer from '@/components/Footer';
 import HeroBanner from '@/components/HeroBanner';
 import CategoryNav from '@/components/CategoryNav';
 import { useAuth } from '@/context/AuthContext';
-import { Search } from 'lucide-react';
+import Link from 'next/link';
+import { motion } from 'framer-motion';
+import { Search, Sparkles, PackageSearch, ChevronLeft, ChevronRight } from 'lucide-react';
+import { FadeIn, Skeleton, EmptyState, staggerItem } from '@/components/ui/motion';
 
 export default function Home(): JSX.Element {
   const { user } = useAuth();
@@ -104,104 +107,128 @@ export default function Home(): JSX.Element {
 
   return (
     <>
-      <div className="max-w-[1600px] mx-auto px-2.5 py-5 sm:px-5 sm:py-10 min-h-[calc(100vh-140px)] dark:bg-zinc-950 overflow-x-hidden">
-        <HeroBanner />
+    <div className="w-full max-w-[1500px] mx-auto px-2.5 py-5 sm:px-6 sm:py-8 overflow-x-hidden">
+      <HeroBanner />
 
-        {/* Search */}
-        <div className="mb-6 mt-2">
-          <div className="relative max-w-2xl">
-            <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
+      {/* Sticky search + categories */}
+      <div className="sticky top-[70px] md:top-0 z-30 -mx-2.5 px-2.5 sm:-mx-6 sm:px-6 py-3 glass border-b border-black/5 dark:border-white/10 mb-6">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+          <div className="relative lg:w-[360px] shrink-0">
+            <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400" />
             <input
-              type="text"
+              type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search products..."
-              className="w-full h-[46px] pl-11 pr-4 rounded-full border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-sm transition-all focus:outline-none focus:border-blue-600 focus:bg-white dark:focus:bg-zinc-800"
+              placeholder="Search the market"
+              className="w-full h-11 pl-11 pr-4 rounded-full border border-black/5 dark:border-white/10 bg-white dark:bg-white/5 text-zinc-900 dark:text-white placeholder-zinc-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/40"
             />
           </div>
+          <div className="min-w-0 flex-1">
+            <CategoryNav categories={categories} currentCategory={currentCategory} onSelectCategory={setCurrentCategory} />
+          </div>
+        </div>
+      </div>
+
+      {/* Spotlight row */}
+      {products.length > 0 && currentCategory === 'all' && !searchQuery.trim() && (
+        <section className="mb-10">
+          <div className="flex items-end justify-between mb-4">
+            <div>
+              <h2 className="text-2xl font-extrabold text-zinc-900 dark:text-white flex items-center gap-2">
+                <Sparkles size={22} className="text-amber-500" /> Spotlight
+              </h2>
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">Fresh picks from vendors</p>
+            </div>
+            <a href="#products" className="text-sm font-semibold text-blue-700 dark:text-blue-300 hover:underline">See all</a>
+          </div>
+          <div className="flex gap-4 overflow-x-auto pb-4 -mx-2.5 px-2.5 sm:-mx-6 sm:px-6 scroll-px-2.5 sm:scroll-px-6 snap-x snap-mandatory scrollbar-hide">
+            {products.slice(0, 8).map((product, i) => (
+              <FadeIn key={`spot-${product.id}`} delay={i * 0.04} className="w-[200px] sm:w-[230px] flex-shrink-0 snap-start">
+                <ProductCard product={product} onClick={handleProductClick} />
+              </FadeIn>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section id="products" className="mb-16 scroll-mt-40">
+        <div className="flex items-end justify-between mb-4">
+          <h2 className="text-2xl font-extrabold text-zinc-900 dark:text-white">
+            {searchQuery.trim()
+              ? `Results for “${searchQuery.trim()}”`
+              : currentCategory === 'all' ? 'Just for you' : categories.find(c => c.id === currentCategory)?.label || 'Products'}
+          </h2>
+          {!loading && <span className="text-sm text-zinc-500 dark:text-zinc-400">{filteredProducts.length} items</span>}
         </div>
 
-        {/* Flash Sales Section */}
-        {products.length > 0 && currentCategory === 'all' && !searchQuery.trim() && (
-          <section className="mb-12">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-bold text-zinc-900 dark:text-white flex items-center gap-2">
-                <span className="text-red-500">⚡</span> Flash Sales
-              </h2>
-              <button className="text-blue-600 font-medium hover:underline text-sm">View All</button>
-            </div>
-            <div className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 -mx-2.5 px-2.5 sm:-mx-5 sm:px-5 md:mx-0 md:px-0 scrollbar-hide">
-              {products.slice(0, 6).map(product => (
-                <div key={`flash-${product.id}`} className="min-w-[220px] md:min-w-[250px] flex-shrink-0">
-                  <ProductCard product={product} onClick={handleProductClick} />
+        {loading ? (
+          <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3 sm:gap-5">
+            {Array.from({ length: 10 }).map((_, i) => (
+              <div key={i} className="rounded-[1.25rem] overflow-hidden bg-white dark:bg-white/[0.04] border border-black/5 dark:border-white/10">
+                <Skeleton className="aspect-[4/3.4] rounded-none" />
+                <div className="p-3.5 space-y-2">
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-3 w-1/2" />
                 </div>
-              ))}
-            </div>
-          </section>
+              </div>
+            ))}
+          </div>
+        ) : filteredProducts.length === 0 ? (
+          <EmptyState
+            icon={<PackageSearch size={28} />}
+            title="Nothing here yet"
+            body={searchQuery.trim() ? 'Try a different search, or ask vendors for it with a request.' : 'No products in this category yet. Ask vendors for what you need.'}
+            action={<Link href="/requests" className="inline-flex h-11 items-center px-5 rounded-full bg-blue-600 text-white text-sm font-bold shadow-glow">Post a request</Link>}
+          />
+        ) : (
+          <motion.div
+            key={`${currentCategory}-${currentPage}-${searchQuery}`}
+            initial="hidden"
+            animate="show"
+            variants={{ hidden: {}, show: { transition: { staggerChildren: 0.03 } } }}
+            className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3 sm:gap-5"
+          >
+            {currentItems.map(product => (
+              <motion.div key={product.id} variants={staggerItem}>
+                <ProductCard product={product} onClick={handleProductClick} />
+              </motion.div>
+            ))}
+          </motion.div>
         )}
 
-        <section className="mb-16">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold text-zinc-900 dark:text-white">
-              {searchQuery.trim()
-                ? `Results for "${searchQuery.trim()}"`
-                : currentCategory === 'all' ? 'Just For You' : categories.find(c => c.id === currentCategory)?.label || 'Products'}
-            </h2>
-          </div>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4 sm:gap-6">
-            {loading ? (
-              Array(8).fill(0).map((_, i) => (
-                <div key={i} className="bg-white dark:bg-zinc-900 rounded-xl overflow-hidden shadow-sm animate-pulse">
-                  <div className="h-[180px] bg-zinc-200 dark:bg-zinc-800"></div>
-                  <div className="p-4 space-y-3">
-                    <div className="h-4 bg-zinc-200 dark:bg-zinc-800 rounded w-3/4"></div>
-                    <div className="h-3 bg-zinc-200 dark:bg-zinc-800 rounded w-1/2"></div>
-                  </div>
-                </div>
-              ))
-            ) : filteredProducts.length === 0 ? (
-              <p className="col-span-full text-center text-zinc-500 dark:text-zinc-400">No products found.</p>
-            ) : (
-              currentItems.map(product => (
-                <ProductCard key={product.id} product={product} onClick={handleProductClick} />
-              ))
-            )}
-          </div>
-
-          {filteredProducts.length > itemsPerPage && (
-            <div className="flex items-center justify-center gap-3 mt-10 py-5">
+        {filteredProducts.length > itemsPerPage && (
+          <nav className="flex items-center justify-center gap-2 mt-10" aria-label="Pages">
+            <button
+              className="w-10 h-10 flex items-center justify-center rounded-full bg-white dark:bg-white/5 border border-black/5 dark:border-white/10 disabled:opacity-40"
+              disabled={currentPage === 1}
+              onClick={() => { paginate(currentPage - 1); document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' }); }}
+              aria-label="Previous page"
+            >
+              <ChevronLeft size={18} />
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map(number => (
               <button
-                className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-white text-sm font-medium transition-all duration-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-zinc-100 dark:disabled:bg-zinc-800"
-                disabled={currentPage === 1}
-                onClick={() => paginate(currentPage - 1)}
+                key={number}
+                className={`relative min-w-10 h-10 px-3 rounded-full text-sm font-semibold ${currentPage === number ? 'text-white' : 'text-zinc-700 dark:text-zinc-300 hover:bg-black/5 dark:hover:bg-white/5'}`}
+                onClick={() => { paginate(number); document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' }); }}
               >
-                &lt;
+                {currentPage === number && <motion.span layoutId="page-pill" className="absolute inset-0 rounded-full bg-blue-600" />}
+                <span className="relative">{number}</span>
               </button>
-              <div className="flex items-center gap-1.5">
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(number => (
-                  <button
-                    key={number}
-                    className={`min-w-[38px] h-[38px] flex items-center justify-center px-2.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-white text-sm font-medium transition-all duration-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 hover:border-blue-600 ${currentPage === number ? '!bg-blue-600 !text-white !border-blue-600' : ''
-                      }`}
-                    onClick={() => paginate(number)}
-                  >
-                    {number}
-                  </button>
-                ))}
-              </div>
-              <button
-                className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-white text-sm font-medium transition-all duration-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-zinc-100 dark:disabled:bg-zinc-800"
-                disabled={currentPage === totalPages}
-                onClick={() => paginate(currentPage + 1)}
-              >
-                &gt;
-              </button>
-            </div>
-          )}
-        </section>
-
-        <Footer />
-      </div>
+            ))}
+            <button
+              className="w-10 h-10 flex items-center justify-center rounded-full bg-white dark:bg-white/5 border border-black/5 dark:border-white/10 disabled:opacity-40"
+              disabled={currentPage === totalPages}
+              onClick={() => { paginate(currentPage + 1); document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' }); }}
+              aria-label="Next page"
+            >
+              <ChevronRight size={18} />
+            </button>
+          </nav>
+        )}
+      </section>
+    </div>
+    <Footer />
     </>
   );
 }

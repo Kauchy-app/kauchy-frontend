@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import React, { useState } from 'react';
 import { Mail, ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
 import Link from 'next/link';
+import LaunchCountdown from '@/components/LaunchCountdown';
 
 export default function WaitlistPage() {
   const [email, setEmail] = useState('');
@@ -72,7 +73,11 @@ export default function WaitlistPage() {
           Your business deserves more than “DM to order.” Join the waitlist for early access to Kauchy: scroll vendors’ Kauchs, chat, and pay securely from your wallet.
         </motion.p>
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.6 }} className="w-full max-w-md mx-auto">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25, duration: 0.6 }} className="mb-10">
+          <LaunchCountdown />
+        </motion.div>
+
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35, duration: 0.6 }} className="w-full max-w-md mx-auto">
           <AnimatePresence mode="wait">
             {status === 'success' ? (
               <motion.div key="ok" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="bg-white/5 border border-white/10 rounded-[1.5rem] p-6 flex flex-col items-center text-center backdrop-blur-md">
@@ -91,7 +96,7 @@ export default function WaitlistPage() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@school.edu.ng"
+                    placeholder="you@email.com"
                     className="w-full bg-transparent rounded-full h-12 pl-12 pr-4 text-white placeholder:text-zinc-500 focus:outline-none"
                     required
                     disabled={status === 'loading'}

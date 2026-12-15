@@ -4,11 +4,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Rocket } from 'lucide-react';
 
-/**
- * Launch time. Set NEXT_PUBLIC_LAUNCH_AT (ISO 8601 with a timezone offset) to change it
- * without touching code, e.g. NEXT_PUBLIC_LAUNCH_AT=2026-12-20T17:00:00+01:00
- */
-export const LAUNCH_AT = process.env.NEXT_PUBLIC_LAUNCH_AT || '2026-12-20T17:00:00+01:00';
+import { LAUNCH_AT } from '@/lib/launch';
+export { LAUNCH_AT };
 
 function remaining(target: number) {
     const ms = Math.max(0, target - Date.now());

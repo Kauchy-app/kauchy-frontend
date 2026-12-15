@@ -96,3 +96,9 @@ The stock/AI picture (`public/signup-side-panel.png`, now removed) was replaced 
 - Light snowfall appears on the hero and the waitlist page, and a confetti burst plays after a successful checkout. Both are skipped when the user has reduced motion turned on.
 
 After the window closes, a product that is already tagged Christmas keeps its category. The edit form still shows that option, so saving the product won't change its category by accident.
+
+## Pre-launch gate
+
+Until the launch time in `src/lib/launch.ts` (20 Dec 2026, 5 PM WAT, overridable with `NEXT_PUBLIC_LAUNCH_AT`), `src/middleware.ts` sends every page except `/waitlist` to `/waitlist`.
+
+Early users get in through a private link: `https://www.kauchy.com/early-access?code=<code>`. It sets a 30-day cookie and sends them to the home page. Codes live in the server-only environment variable `EARLY_ACCESS_CODES`, as a comma-separated list. Removing a code locks out everyone who used it. `PRELAUNCH_GATE=off` turns the gate off. At launch time the gate opens on its own, so no deploy is needed.

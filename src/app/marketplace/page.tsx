@@ -3,12 +3,15 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import ProductCard from '@/components/ProductCard';
 import Footer from '@/components/Footer';
+import { useFestive } from '@/components/festive/useFestive';
+import { FESTIVE_CATEGORY } from '@/lib/season';
+import SpotlightTitle from '@/components/festive/SpotlightTitle';
 import HeroBanner from '@/components/HeroBanner';
 import CategoryNav from '@/components/CategoryNav';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Search, Sparkles, PackageSearch, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, PackageSearch, ChevronLeft, ChevronRight } from 'lucide-react';
 import { FadeIn, Skeleton, EmptyState, staggerItem } from '@/components/ui/motion';
 
 export default function Home(): JSX.Element {
@@ -22,8 +25,10 @@ export default function Home(): JSX.Element {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 40;
 
+  const festive = useFestive();
   const categories = [
     { id: 'all', label: 'All' },
+    ...(festive ? [{ id: FESTIVE_CATEGORY.id, label: 'Christmas' }] : []),
     { id: 'electronics', label: 'Electronics' },
     { id: 'books', label: 'Books' },
     { id: 'furniture', label: 'Furniture' },
@@ -90,6 +95,18 @@ export default function Home(): JSX.Element {
     setCurrentPage(1);
   }, [currentCategory, products, searchQuery]);
 
+  // The hero's "Shop Christmas" button selects the Christmas category.
+  useEffect(() => {
+    const onSelect = (e: Event) => setCurrentCategory((e as CustomEvent<string>).detail);
+    window.addEventListener('kauchy:select-category', onSelect);
+    return () => window.removeEventListener('kauchy:select-category', onSelect);
+  }, []);
+
+  // During the festive window, the Spotlight row shows vendors' Christmas items if there are any.
+  const christmasItems = festive ? products.filter((p: any) => p.category?.toLowerCase() === FESTIVE_CATEGORY.id) : [];
+  const showChristmasRow = christmasItems.length > 0;
+  const spotlightItems = (showChristmasRow ? christmasItems : products).slice(0, 8);
+
   const handleProductClick = (product: any) => {
       const productId = product._id || product.id;
       if (productId) {
@@ -133,16 +150,15 @@ export default function Home(): JSX.Element {
       {products.length > 0 && currentCategory === 'all' && !searchQuery.trim() && (
         <section className="mb-10">
           <div className="flex items-end justify-between mb-4">
-            <div>
-              <h2 className="text-2xl font-extrabold text-zinc-900 dark:text-white flex items-center gap-2">
-                <Sparkles size={22} className="text-amber-500" /> Spotlight
-              </h2>
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">Fresh picks from vendors</p>
-            </div>
-            <a href="#products" className="text-sm font-semibold text-blue-700 dark:text-blue-300 hover:underline">See all</a>
+            <SpotlightTitle festive={showChristmasRow} />
+            <a
+              href="#products"
+              onClick={() => { if (showChristmasRow) setCurrentCategory(FESTIVE_CATEGORY.id); }}
+              className="text-sm font-semibold text-blue-700 dark:text-blue-300 hover:underline"
+            >See all</a>
           </div>
           <div className="flex gap-4 overflow-x-auto pb-4 -mx-2.5 px-2.5 sm:-mx-6 sm:px-6 scroll-px-2.5 sm:scroll-px-6 snap-x snap-mandatory scrollbar-hide">
-            {products.slice(0, 8).map((product, i) => (
+            {spotlightItems.map((product, i) => (
               <FadeIn key={`spot-${product.id}`} delay={i * 0.04} className="w-[200px] sm:w-[230px] flex-shrink-0 snap-start">
                 <ProductCard product={product} onClick={handleProductClick} />
               </FadeIn>

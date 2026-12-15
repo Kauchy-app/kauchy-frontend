@@ -11,9 +11,12 @@ import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { formatNaira } from '@/utils/formatCurrency';
+import { useFestive } from '@/components/festive/useFestive';
+import { FESTIVE_CATEGORY } from '@/lib/season';
 
 export default function InventoryPage() {
     const { user, loading: authLoading } = useAuth();
+    const festive = useFestive();
     const { showToast } = useToast();
     const router = useRouter();
     const [products, setProducts] = useState<any[]>([]);
@@ -388,6 +391,7 @@ export default function InventoryPage() {
                                     <label className="block text-sm font-semibold mb-1.5 text-zinc-900 dark:text-white">Category *</label>
                                     <select name="category" required onChange={handleCategoryChange} className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-blue-600 transition-colors bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white">
                                         <option value="">Select Category</option>
+                                        {festive && <option value={FESTIVE_CATEGORY.id}>🎄 {FESTIVE_CATEGORY.label}</option>}
                                         <option value="electronics">Electronics</option>
                                         <option value="books">Books</option>
                                         <option value="furniture">Furniture</option>
@@ -504,6 +508,7 @@ export default function InventoryPage() {
                                 <div className="mb-4">
                                     <label className="block text-sm font-semibold mb-1.5 text-zinc-900 dark:text-white">Category</label>
                                     <select name="category" defaultValue={editingProduct.category} required onChange={handleEditCategoryChange} className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-blue-600 transition-colors bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white">
+                                        {(festive || editingProduct.category === FESTIVE_CATEGORY.id) && <option value={FESTIVE_CATEGORY.id}>🎄 {FESTIVE_CATEGORY.label}</option>}
                                         <option value="electronics">Electronics</option>
                                         <option value="books">Books</option>
                                         <option value="furniture">Furniture</option>

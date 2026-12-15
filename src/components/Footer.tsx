@@ -12,9 +12,10 @@ const LEGAL_LINKS: { label: string; href: string }[] = [
     { label: 'Privacy Policy', href: '' },
 ];
 const SOCIAL_LINKS: { label: string; href: string }[] = [
-    { label: 'Instagram', href: '' },
-    { label: 'X (Twitter)', href: '' },
-    { label: 'TikTok', href: '' },
+    { label: 'Instagram', href: 'https://www.instagram.com/kauchymart' },
+    { label: 'TikTok', href: 'https://www.tiktok.com/@kauchylimited' },
+    { label: 'YouTube', href: 'https://www.youtube.com/@trykauchy' },
+    { label: 'Facebook', href: 'https://www.facebook.com/share/156jUnZbJD3/' },
 ];
 const CONTACT_EMAIL = '';
 

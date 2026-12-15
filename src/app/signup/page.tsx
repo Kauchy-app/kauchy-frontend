@@ -12,6 +12,23 @@ import { AnimatePresence, motion } from 'framer-motion';
 
 const SIGNUP_STEPS = [1, 1.5, 2, 3, 4];
 
+/** Turn a DRF/Djoser error body ({field: [msg]}, {detail}, or [msg]) into one readable line. */
+function readApiError(data: any, fallback: string): string {
+    if (!data) return fallback;
+    if (typeof data === 'string') return data;
+    if (Array.isArray(data)) return data.length ? String(data[0]) : fallback;
+    if (data.detail) return String(data.detail);
+    const labels: Record<string, string> = { password: 'Password', email: 'Email', username: 'Username', phone: 'Phone', role: 'Role', institute: 'University' };
+    for (const key of Object.keys(data)) {
+        const val = data[key];
+        const msg = Array.isArray(val) ? val[0] : val;
+        if (!msg) continue;
+        if (key === 'non_field_errors' || key === 'email' || key === 'username') return String(msg);
+        return `${labels[key] || key}: ${msg}`;
+    }
+    return fallback;
+}
+
 export default function SignupPage() {
     const router = useRouter();
     const { login } = useAuth();
@@ -152,6 +169,17 @@ export default function SignupPage() {
             setLoading(false);
             return;
         }
+        // Mirror the backend's Django password rules so users see the problem before submitting.
+        if (formData.password.length < 8) {
+            setError("Password must be at least 8 characters.");
+            setLoading(false);
+            return;
+        }
+        if (/^\d+$/.test(formData.password)) {
+            setError("Password can't be only numbers.");
+            setLoading(false);
+            return;
+        }
 
         const payload = {
             username: formData.username,
@@ -171,11 +199,7 @@ export default function SignupPage() {
 
             if (!response.ok) {
                 const errData = await response.json().catch(() => ({}));
-                let msg = "Signup failed";
-                if (errData.email) msg = errData.email[0];
-                else if (errData.username) msg = errData.username[0];
-                else if (errData.detail) msg = errData.detail;
-                throw new Error(msg);
+                throw new Error(readApiError(errData, "Signup failed. Please check your details and try again."));
             }
 
             // Immediately log them in after signup

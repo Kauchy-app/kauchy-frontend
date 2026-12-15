@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { Mail, ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import LaunchCountdown from '@/components/LaunchCountdown';
+import Snowfall from '@/components/festive/Snowfall';
 
 export default function WaitlistPage() {
   const [email, setEmail] = useState('');
@@ -48,6 +49,7 @@ export default function WaitlistPage() {
       {/* Ambient brand glow */}
       <motion.div className="absolute top-[-20%] left-[-10%] w-[70vw] h-[70vh] bg-blue-600/40 blur-[150px] rounded-full pointer-events-none" animate={{ scale: [1, 1.1, 1] }} transition={{ duration: 10, repeat: Infinity }} />
       <motion.div className="absolute bottom-[-20%] right-[-10%] w-[60vw] h-[60vh] bg-amber-300/25 blur-[150px] rounded-full pointer-events-none" animate={{ scale: [1.1, 1, 1.1] }} transition={{ duration: 12, repeat: Infinity }} />
+      <Snowfall count={40} />
       {/* Floating logo squares */}
       <motion.span className="absolute left-[8%] top-[30%] w-10 h-10 rounded-lg bg-amber-300 hidden md:block" animate={{ y: [0, -14, 0], rotate: [0, 10, 0] }} transition={{ duration: 6, repeat: Infinity }} />
       <motion.span className="absolute right-[10%] top-[22%] w-16 h-16 rounded-xl bg-amber-300 hidden md:block" animate={{ y: [0, 12, 0], rotate: [0, -8, 0] }} transition={{ duration: 7, repeat: Infinity }} />

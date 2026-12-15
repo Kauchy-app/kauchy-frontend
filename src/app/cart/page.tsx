@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect, useCallback } from 'react';
+import { festiveConfetti } from '@/components/festive/confetti';
 import { useAuth } from '@/context/AuthContext';
 import { AuthWall } from '@/context/AuthGateContext';
 import { useRouter } from 'next/navigation';
@@ -202,6 +203,7 @@ export default function CartPage(): JSX.Element {
 
             if (res.ok) {
                 setCheckoutResult(data);
+                festiveConfetti();
                 showToast('Checkout successful! Orders created.', 'success');
                 // Refresh cart — backend already cleared the items
                 setCartItems([]);

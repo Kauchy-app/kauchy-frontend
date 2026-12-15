@@ -82,3 +82,17 @@ Inter and Bricolage Grotesque are now loaded with `next/font/local` from `src/fo
 ## Sign-in side panel
 
 The stock/AI picture (`public/signup-side-panel.png`, now removed) was replaced by `src/components/SignupShowcase.tsx`. The new panel is built in code from Kauchy's own UI: a Kauch post with a price and "Shop this Kauch", plus small "Paid from wallet", "Chat with vendor" and "Scan to collect" cards. These float gently and stop moving if the user has turned on reduced motion in their device settings. The panel stays at screen height, and the feature list is hidden on short screens.
+
+## Sign-up errors
+
+`/auth/users/` (Djoser) returns 400 with field errors such as `{"password": [...]}` from Django's password validators. The page used to show only email/username errors and "Signup failed" for everything else. It now shows the first error for any field, and checks before submitting that the password has at least 8 characters and isn't all numbers.
+
+## Christmas touch (auto-off)
+
+`src/lib/season.ts` turns everything festive off after 6 Jan 2027, 23:59 WAT. You can change the end date with `NEXT_PUBLIC_FESTIVE_UNTIL`, or set it to `off`. It adds:
+- a closable "Christmas on Kauchy" banner on the marketplace
+- a "Christmas picks" label on the Spotlight row
+- light snowfall on the hero banner and the waitlist page
+- a brand-coloured confetti burst after a successful checkout
+
+Snow and confetti are skipped when the user has reduced motion turned on. Components live in `src/components/festive/`.

@@ -3,12 +3,14 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import ProductCard from '@/components/ProductCard';
 import Footer from '@/components/Footer';
+import FestiveBanner from '@/components/festive/FestiveBanner';
+import SpotlightTitle from '@/components/festive/SpotlightTitle';
 import HeroBanner from '@/components/HeroBanner';
 import CategoryNav from '@/components/CategoryNav';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Search, Sparkles, PackageSearch, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, PackageSearch, ChevronLeft, ChevronRight } from 'lucide-react';
 import { FadeIn, Skeleton, EmptyState, staggerItem } from '@/components/ui/motion';
 
 export default function Home(): JSX.Element {
@@ -108,6 +110,7 @@ export default function Home(): JSX.Element {
   return (
     <>
     <div className="w-full max-w-[1500px] mx-auto px-2.5 py-5 sm:px-6 sm:py-8 overflow-x-hidden">
+      <FestiveBanner />
       <HeroBanner />
 
       {/* Sticky search + categories */}
@@ -133,12 +136,7 @@ export default function Home(): JSX.Element {
       {products.length > 0 && currentCategory === 'all' && !searchQuery.trim() && (
         <section className="mb-10">
           <div className="flex items-end justify-between mb-4">
-            <div>
-              <h2 className="text-2xl font-extrabold text-zinc-900 dark:text-white flex items-center gap-2">
-                <Sparkles size={22} className="text-amber-500" /> Spotlight
-              </h2>
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">Fresh picks from vendors</p>
-            </div>
+            <SpotlightTitle />
             <a href="#products" className="text-sm font-semibold text-blue-700 dark:text-blue-300 hover:underline">See all</a>
           </div>
           <div className="flex gap-4 overflow-x-auto pb-4 -mx-2.5 px-2.5 sm:-mx-6 sm:px-6 scroll-px-2.5 sm:scroll-px-6 snap-x snap-mandatory scrollbar-hide">

@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useState } from 'react';
+import Snowfall from '@/components/festive/Snowfall';
 import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, ShieldCheck, QrCode, ListTodo, Store } from 'lucide-react';
@@ -53,6 +54,7 @@ export default function HeroBanner() {
             onMouseLeave={() => setPaused(false)}
             aria-roledescription="carousel"
         >
+            <Snowfall count={22} />
             {/* Ambient shapes echoing the logo's marigold squares */}
             <motion.div
                 className="absolute -right-16 -top-16 w-72 h-72 rounded-full bg-blue-400/30 blur-3xl"

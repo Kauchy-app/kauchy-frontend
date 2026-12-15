@@ -89,10 +89,10 @@ The stock/AI picture (`public/signup-side-panel.png`, now removed) was replaced 
 
 ## Christmas touch (auto-off)
 
-`src/lib/season.ts` turns everything festive off after 6 Jan 2027, 23:59 WAT. You can change the end date with `NEXT_PUBLIC_FESTIVE_UNTIL`, or set it to `off`. It adds:
-- a closable "Christmas on Kauchy" banner on the marketplace
-- a "Christmas picks" label on the Spotlight row
-- light snowfall on the hero banner and the waitlist page
-- a brand-coloured confetti burst after a successful checkout
+`src/lib/season.ts` turns everything festive off after 6 Jan 2027, 23:59 WAT. You can change the end date with `NEXT_PUBLIC_FESTIVE_UNTIL`, or set it to `off`. While it's on:
+- The marketplace hero shows a "Christmas on Kauchy" slide first. Its "Shop Christmas" button selects the Christmas category.
+- A **Christmas** category chip appears in the marketplace, and vendors can pick "🎄 Christmas & gifts" when adding or editing a product in Inventory. It's stored as `category: "christmas"`. The backend's category is a free text field, so no backend change is needed.
+- If any vendor has listed Christmas items, the Spotlight row shows them as "Christmas picks". Otherwise it stays the normal Spotlight.
+- Light snowfall appears on the hero and the waitlist page, and a confetti burst plays after a successful checkout. Both are skipped when the user has reduced motion turned on.
 
-Snow and confetti are skipped when the user has reduced motion turned on. Components live in `src/components/festive/`.
+After the window closes, a product that is already tagged Christmas keeps its category. The edit form still shows that option, so saving the product won't change its category by accident.

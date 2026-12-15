@@ -10,3 +10,6 @@ export function isFestive(now: number = Date.now()): boolean {
     const end = new Date(RAW).getTime();
     return !Number.isNaN(end) && now <= end;
 }
+
+/** Product category vendors pick for Christmas items. Stored as a plain string by the backend. */
+export const FESTIVE_CATEGORY = { id: 'christmas', label: 'Christmas & gifts' };

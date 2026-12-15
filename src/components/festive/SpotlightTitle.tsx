@@ -1,9 +1,8 @@
 "use client";
 import { Sparkles, TreePine } from 'lucide-react';
-import { useFestive } from './useFestive';
 
-export default function SpotlightTitle() {
-    const festive = useFestive();
+/** "Christmas picks" when the row is showing vendors' Christmas items, otherwise the normal Spotlight title. */
+export default function SpotlightTitle({ festive }: { festive: boolean }) {
     return (
         <div>
             <h2 className="text-2xl font-extrabold text-zinc-900 dark:text-white flex items-center gap-2">
@@ -12,7 +11,7 @@ export default function SpotlightTitle() {
                     : <><Sparkles size={22} className="text-amber-500" /> Spotlight</>}
             </h2>
             <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                {festive ? 'Gift ideas from vendors this season' : 'Fresh picks from vendors'}
+                {festive ? 'Gifts and Christmas items from vendors' : 'Fresh picks from vendors'}
             </p>
         </div>
     );

@@ -1,7 +1,7 @@
 "use client";
 import React from 'react';
 import { motion } from 'framer-motion';
-import { LayoutGrid, Smartphone, BookOpen, Armchair, Shirt, Dumbbell, Utensils } from 'lucide-react';
+import { LayoutGrid, Smartphone, BookOpen, Armchair, Shirt, Dumbbell, Utensils, Gift } from 'lucide-react';
 import { spring } from './ui/motion';
 
 interface CategoryNavProps {
@@ -12,7 +12,7 @@ interface CategoryNavProps {
 
 const ICONS: Record<string, React.ElementType> = {
     all: LayoutGrid, electronics: Smartphone, books: BookOpen, furniture: Armchair,
-    clothing: Shirt, sports: Dumbbell, food: Utensils,
+    clothing: Shirt, sports: Dumbbell, food: Utensils, christmas: Gift,
 };
 
 /** Horizontally scrolling category chips with a sliding active pill. */

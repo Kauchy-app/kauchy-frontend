@@ -3,13 +3,14 @@ import React, { useEffect, useState } from 'react';
 import Snowfall from '@/components/festive/Snowfall';
 import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, ShieldCheck, QrCode, ListTodo, Store } from 'lucide-react';
+import { ArrowRight, ShieldCheck, QrCode, ListTodo, Store, Gift } from 'lucide-react';
+import { useFestive } from '@/components/festive/useFestive';
 
 /**
  * Marketplace hero. Every slide describes something Kauchy actually does and
  * links to a real page, instead of generic stock-photo promotions.
  */
-const slides = [
+const baseSlides = [
     {
         tag: 'Your local market',
         title: ['Buy from vendors', 'around you'],
@@ -33,7 +34,19 @@ const slides = [
     },
 ];
 
+/** Shown first while the festive window is open (see src/lib/season.ts). */
+const christmasSlide = {
+    tag: 'Christmas on Kauchy 🎄',
+    title: ['Find gifts from', 'vendors around you'],
+    body: 'Christmas items and gift ideas from vendors near you. Order early and collect before the holidays.',
+    cta: { label: 'Shop Christmas', href: '#products' },
+    icon: Gift,
+    category: 'christmas',
+};
+
 export default function HeroBanner() {
+    const festive = useFestive();
+    const slides = festive ? [christmasSlide, ...baseSlides] : baseSlides;
     const [i, setI] = useState(0);
     const [paused, setPaused] = useState(false);
     const reduce = useReducedMotion();
@@ -42,7 +55,7 @@ export default function HeroBanner() {
         if (paused || reduce) return;
         const t = setInterval(() => setI(p => (p + 1) % slides.length), 6000);
         return () => clearInterval(t);
-    }, [paused, reduce]);
+    }, [paused, reduce, slides.length]);
 
     const s = slides[i];
     const Icon = s.icon;
@@ -99,6 +112,10 @@ export default function HeroBanner() {
                         <p className="mt-3 text-sm sm:text-base text-white/80 max-w-md">{s.body}</p>
                         <Link
                             href={s.cta.href}
+                            onClick={() => {
+                                const cat = (s as { category?: string }).category;
+                                if (cat) window.dispatchEvent(new CustomEvent('kauchy:select-category', { detail: cat }));
+                            }}
                             className="group mt-6 inline-flex items-center gap-2 h-11 px-5 rounded-full bg-amber-300 text-[#14112b] text-sm font-bold hover:bg-white transition-colors"
                         >
                             {s.cta.label}

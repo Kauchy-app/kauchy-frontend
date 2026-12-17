@@ -13,10 +13,15 @@ import { isLaunched } from '@/lib/launch'
 const COOKIE = 'kauchy_early'
 const OPEN_PATHS = ['/waitlist']
 
+/** Codes are matched case-insensitively; stray quotes or spaces from the hosting dashboard are ignored. */
+function normalise(code: string): string {
+  return code.trim().replace(/^["']+|["']+$/g, '').trim().toLowerCase()
+}
+
 function validCodes(): string[] {
   return (process.env.EARLY_ACCESS_CODES || '')
-    .split(',')
-    .map(c => c.trim())
+    .split(/[,\n]/)
+    .map(normalise)
     .filter(Boolean)
 }
 
@@ -28,7 +33,7 @@ export function middleware(request: NextRequest) {
 
   // Early-access link: /early-access?code=...
   if (pathname === '/early-access') {
-    const code = searchParams.get('code')?.trim() || ''
+    const code = normalise(searchParams.get('code') || '')
     const url = request.nextUrl.clone()
     url.search = ''
     if (code && codes.includes(code)) {
@@ -49,7 +54,7 @@ export function middleware(request: NextRequest) {
 
   if (OPEN_PATHS.some(p => pathname === p || pathname.startsWith(p + '/'))) return NextResponse.next()
 
-  const cookieCode = request.cookies.get(COOKIE)?.value
+  const cookieCode = normalise(request.cookies.get(COOKIE)?.value || '')
   if (cookieCode && codes.includes(cookieCode)) return NextResponse.next()
 
   const url = request.nextUrl.clone()

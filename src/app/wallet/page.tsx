@@ -5,7 +5,7 @@ import { AuthWall } from '@/context/AuthGateContext';
 import { useUserData } from '@/context/UserDataContext';
 import { formatNairaFixed } from '@/utils/formatCurrency';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowDownLeft, ArrowUpRight, Lock, Plus, Receipt, ShoppingCart, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Landmark, Lock, Plus, Receipt, ShoppingCart, X } from 'lucide-react';
 import { CountUp, EmptyState, FadeIn, Pressable, Stagger, StaggerItem } from '@/components/ui/motion';
 
 interface Transaction {
@@ -40,9 +40,6 @@ export default function WalletPage() {
 
     // Form States
     const [addAmount, setAddAmount] = useState<string>('');
-    const [withdrawAmount, setWithdrawAmount] = useState<string>('');
-    const [bankAccount, setBankAccount] = useState('');
-    const [routingNumber, setRoutingNumber] = useState('');
 
     // Payment Modal States
     const [paymentModalOpen, setPaymentModalOpen] = useState(false);
@@ -264,46 +261,6 @@ export default function WalletPage() {
         setDrawerOverlayOpen(true);
     };
 
-    const handleWithdraw = () => {
-        const amount = parseFloat(withdrawAmount);
-        if (!amount || amount <= 0) {
-            showToast("Please enter a valid amount", 'error');
-            return;
-        }
-        if (!bankAccount || !routingNumber) {
-            showToast("Please fill in all bank details", 'error');
-            return;
-        }
-        if (balance < amount) {
-            showToast("Insufficient balance", 'error');
-            return;
-        }
-
-        // Record transaction locally (no backend withdrawal endpoint yet)
-        const newTrans: Transaction = {
-            userId: user.user?.id,
-            type: "debit",
-            amount: amount,
-            description: "Withdrew from wallet",
-            date: new Date().toISOString()
-        };
-
-        const stored = localStorage.getItem("transactions");
-        const allTrans = stored ? JSON.parse(stored) : [];
-        allTrans.push(newTrans);
-        localStorage.setItem("transactions", JSON.stringify(allTrans));
-
-        setBalance(prev => prev - amount);
-        showToast(`Successfully withdrew ${formatNairaFixed(amount)}`, 'success');
-
-        setIsWithdrawOpen(false);
-        setDrawerOverlayOpen(false);
-        setWithdrawAmount('');
-        setBankAccount('');
-        setRoutingNumber('');
-        loadWalletData();
-    };
-
     const closeDrawers = () => {
         setIsAddMoneyOpen(false);
         setIsWithdrawOpen(false);
@@ -335,7 +292,7 @@ export default function WalletPage() {
                     animate={{ y: 0 }}
                     exit={{ y: '100%' }}
                     transition={{ type: 'spring', stiffness: 320, damping: 34 }}
-                    className="fixed z-50 inset-x-0 bottom-0 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[420px] max-h-[90dvh] overflow-y-auto bg-white dark:bg-[#14121f] rounded-t-[1.75rem] sm:rounded-[1.75rem] shadow-legacy-modal"
+                    className="fixed z-[120] inset-x-0 bottom-0 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[420px] max-h-[90dvh] overflow-y-auto bg-white dark:bg-[#14121f] rounded-t-[1.75rem] sm:rounded-[1.75rem] shadow-legacy-modal"
                 >
                     <div className="sm:hidden mx-auto mt-2.5 w-10 h-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700" />
                     <div className="flex items-center justify-between px-6 pt-5">
@@ -394,6 +351,7 @@ export default function WalletPage() {
                     </Pressable>
                     <Pressable onClick={() => { setIsWithdrawOpen(true); setDrawerOverlayOpen(true); }} className="h-12 rounded-full bg-white/15 backdrop-blur font-bold flex items-center justify-center gap-2 border border-white/20">
                         <ArrowUpRight size={18} /> Withdraw
+                        <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-amber-300 text-[#14112b] text-[10px] font-extrabold uppercase tracking-wide">Soon</span>
                     </Pressable>
                 </div>
             </motion.div>
@@ -441,7 +399,7 @@ export default function WalletPage() {
             {/* Overlay */}
             <AnimatePresence>
                 {drawerOverlayOpen && (
-                    <motion.div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closeDrawers} />
+                    <motion.div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[110]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closeDrawers} />
                 )}
             </AnimatePresence>
 
@@ -475,21 +433,11 @@ export default function WalletPage() {
                 open: isWithdrawOpen,
                 title: 'Withdraw',
                 children: (
-                    <div className="flex flex-col gap-4">
-                        <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-2">Amount (₦)</label>
-                            <input type="number" inputMode="numeric" placeholder="0" value={withdrawAmount} onChange={(e) => setWithdrawAmount(e.target.value)} className={field} />
-                            <button onClick={() => setWithdrawAmount(String(balance))} className="mt-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300">Use full balance ({formatNairaFixed(balance)})</button>
-                        </div>
-                        <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-2">Account number</label>
-                            <input type="text" inputMode="numeric" maxLength={10} placeholder="0123456789" value={bankAccount} onChange={(e) => setBankAccount(e.target.value.replace(/\D/g, ''))} className={field} />
-                        </div>
-                        <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-2">Bank</label>
-                            <input type="text" placeholder="GTBank, Access, Opay…" value={routingNumber} onChange={(e) => setRoutingNumber(e.target.value)} className={field} />
-                        </div>
-                        <Pressable onClick={handleWithdraw} className="mt-2 w-full py-3.5 rounded-full bg-blue-600 text-white font-bold shadow-glow">Withdraw funds</Pressable>
+                    <div className="flex flex-col items-center text-center pt-2 pb-1">
+                        <span className="w-16 h-16 rounded-2xl bg-amber-300 text-[#14112b] flex items-center justify-center mb-4"><Landmark size={28} /></span>
+                        <h3 className="text-xl font-extrabold">Bank withdrawals are coming soon</h3>
+                        <p className="text-sm text-zinc-500 mt-2 max-w-xs">We’re finishing secure payouts to your bank account. Your balance of <span className="font-semibold text-zinc-800 dark:text-zinc-200">{formatNairaFixed(balance)}</span> is safe, and you can keep spending it on Kauchy.</p>
+                        <Pressable onClick={() => { setIsWithdrawOpen(false); setDrawerOverlayOpen(false); }} className="mt-6 w-full py-3.5 rounded-full bg-blue-600 text-white font-bold shadow-glow">Got it</Pressable>
                     </div>
                 ),
             })}

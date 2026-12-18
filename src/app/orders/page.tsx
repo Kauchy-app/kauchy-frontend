@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect, useRef, useCallback, Suspense } from 'react';
+import { getWsBase } from '@/lib/ws';
 import dynamic from 'next/dynamic';
 import { useAuth } from '@/context/AuthContext';
 import { AuthWall } from '@/context/AuthGateContext';
@@ -106,7 +107,7 @@ function OrdersPageContent() {
     useEffect(() => {
         if (!user?.access) return;
 
-        const wsHost = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
+        const wsHost = getWsBase();
         const ws = new WebSocket(`${wsHost}/ws/notifications/?token=${user.access}`);
 
         ws.onmessage = (event) => {

@@ -1,5 +1,6 @@
 "use client";
 import React, { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
+import { getWsBase } from '@/lib/ws';
 import { useAuth } from './AuthContext';
 
 type Notification = {
@@ -33,7 +34,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     useEffect(() => {
         if (!user || !user.access) return;
 
-        const wsHost = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
+        const wsHost = getWsBase();
         const ws = new WebSocket(`${wsHost}/ws/notifications/?token=${user.access}`);
         wsRef.current = ws;
 

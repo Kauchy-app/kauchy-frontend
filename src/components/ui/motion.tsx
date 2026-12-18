@@ -102,8 +102,8 @@ export function Badge({ count, className = '' }: { count: number; className?: st
 }
 
 /** Shimmer placeholder block. */
-export function Skeleton({ className = '' }: { className?: string }) {
-    return <div className={`skeleton rounded-xl ${className}`} aria-hidden />;
+export function Skeleton({ className = '', style }: { className?: string; style?: React.CSSProperties }) {
+    return <div className={`skeleton rounded-xl ${className}`} style={style} aria-hidden />;
 }
 
 /** Friendly empty state. */

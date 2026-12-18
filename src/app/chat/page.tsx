@@ -5,7 +5,9 @@ import { AuthWall } from '@/context/AuthGateContext';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Send, Image as ImageIcon, X, Reply, Check, CheckCheck, ArrowLeft } from 'lucide-react';
-import LoadingModal from '@/components/LoadingModal';
+import { getWsBase } from '@/lib/ws';
+import { Skeleton } from '@/components/ui/motion';
+import { RefreshCw, WifiOff } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { formatNaira } from '@/utils/formatCurrency';
@@ -204,7 +206,9 @@ export default function ChatPage() {
     const [messageText, setMessageText] = useState('');
     const [isUploading, setIsUploading] = useState(false);
     const [socket, setSocket] = useState<WebSocket | null>(null);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(true); // true until the conversation list arrives
+    const [connState, setConnState] = useState<'connecting' | 'open' | 'reconnecting' | 'failed'>('connecting');
+    const [retryKey, setRetryKey] = useState(0);
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [viewingImage, setViewingImage] = useState<string | null>(null);
     
@@ -226,20 +230,83 @@ export default function ChatPage() {
 
     const [headerStatus, setHeaderStatus] = useState<string>("Online");
 
-    // Connect to WebSocket
+    // Connect to WebSocket (with a connect timeout and automatic reconnects)
     useEffect(() => {
         if (!user?.access) return;
 
         let ws: WebSocket | null = null;
         let cancelled = false;
+        let attempts = 0;
+        let everOpened = false;
+        let connectTimer: ReturnType<typeof setTimeout> | null = null;
+        let retryTimer: ReturnType<typeof setTimeout> | null = null;
+        const MAX_ATTEMPTS = 5;
+
+        const scheduleRetry = () => {
+            if (cancelled) return;
+            attempts += 1;
+            if (attempts >= MAX_ATTEMPTS) {
+                setConnState('failed');
+                setLoading(false);
+                return;
+            }
+            setConnState(everOpened ? 'reconnecting' : 'connecting');
+            const delay = Math.min(1000 * 2 ** (attempts - 1), 8000);
+            retryTimer = setTimeout(connect, delay);
+        };
+
+        const connect = () => {
+            if (cancelled) return;
+            try {
+                ws = new WebSocket(`${getWsBase()}/ws/chat/?token=${user.access}`);
+            } catch (e) {
+                console.error('WS init failed', e);
+                scheduleRetry();
+                return;
+            }
+            const socketRef = ws;
+
+            // If the handshake hangs, give up on this attempt after 10s.
+            connectTimer = setTimeout(() => {
+                if (socketRef.readyState !== WebSocket.OPEN) socketRef.close();
+            }, 10000);
+
+            socketRef.onopen = () => {
+                if (connectTimer) clearTimeout(connectTimer);
+                if (cancelled) return;
+                attempts = 0;
+                everOpened = true;
+                setConnState('open');
+                setSocket(socketRef);
+                // Re-open the active conversation after a reconnect.
+                const activeId = activeConversationIdRef.current;
+                if (activeId) socketRef.send(JSON.stringify({ action: 'get_message', conversation_id: activeId }));
+            };
+
+            socketRef.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (!cancelled) handleWebSocketMessage(data, socketRef);
+                } catch (e) {
+                    console.error("WS Message Error", e);
+                }
+            };
+
+            socketRef.onclose = () => {
+                if (connectTimer) clearTimeout(connectTimer);
+                if (cancelled) return;
+                setSocket(null);
+                scheduleRetry();
+            };
+        };
 
         const initializeChat = async () => {
             if (typeof window !== 'undefined') {
                 const params = new URLSearchParams(window.location.search);
-                vendorIdParamRef.current = params.get('vendorId');
-                textParamRef.current = params.get('text');
+                vendorIdParamRef.current = vendorIdParamRef.current || params.get('vendorId');
+                textParamRef.current = textParamRef.current || params.get('text');
                 
-                if (vendorIdParamRef.current || textParamRef.current) {
+                if (params.get('vendorId') || params.get('text')) {
                     window.history.replaceState({}, document.title, window.location.pathname);
                 }
             }
@@ -258,45 +325,27 @@ export default function ChatPage() {
                 }
             }
 
-            if (cancelled) return;
-
-            const wsHost = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
-            ws = new WebSocket(`${wsHost}/ws/chat/?token=${user.access}`);
-
-            ws.onopen = () => {
-                console.log("WS Connected");
-                if (!cancelled) setLoading(false);
-            };
-
-            ws.onmessage = (event) => {
-                try {
-                    const data = JSON.parse(event.data);
-                    if (!cancelled) handleWebSocketMessage(data, ws!);
-                } catch (e) {
-                    console.error("WS Message Error", e);
-                }
-            };
-
-            ws.onclose = () => {
-                console.log("WS Closed");
-            };
-
-            if (!cancelled) setSocket(ws);
+            setConnState('connecting');
+            setLoading(true);
+            connect();
         };
 
         initializeChat();
 
         return () => {
             cancelled = true;
+            if (connectTimer) clearTimeout(connectTimer);
+            if (retryTimer) clearTimeout(retryTimer);
             if (ws) ws.close();
         };
-    }, [user?.access]);
+    }, [user?.access, retryKey]);
 
     const handleWebSocketMessage = (data: any, ws: WebSocket) => {
         const currentActiveConvId = activeConversationIdRef.current;
         switch (data.type) {
             case 'conversation_list':
                 setConversations(data.conversations || []);
+                setLoading(false);
                 
                 if (vendorIdParamRef.current) {
                     const conv = data.conversations?.find((c: any) => c.other_user.id.toString() === vendorIdParamRef.current);
@@ -493,7 +542,6 @@ export default function ChatPage() {
 
     return (
         <div className="flex h-full overflow-hidden relative md:grid md:grid-cols-[300px_1fr] chat-bg" ref={chatContainerRef}>
-            {loading && <LoadingModal />}
             
 
 
@@ -506,7 +554,45 @@ export default function ChatPage() {
                     <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">Messages</h2>
                 </div>
                 <div className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar" id="conversationsList">
-                    {conversations.length === 0 && !loading && (
+                    {connState === 'reconnecting' && (
+                        <div className="mx-3 mt-3 flex items-center gap-2 rounded-xl bg-amber-100 dark:bg-amber-300/10 text-amber-900 dark:text-amber-200 px-3 py-2 text-xs font-medium">
+                            <RefreshCw size={14} className="animate-spin" /> Reconnecting…
+                        </div>
+                    )}
+
+                    {connState === 'failed' && conversations.length === 0 && (
+                        <div className="m-4 flex flex-col items-center text-center gap-3 rounded-2xl border border-black/5 dark:border-white/10 bg-white/60 dark:bg-white/[0.03] p-6">
+                            <span className="w-12 h-12 rounded-2xl bg-red-50 dark:bg-red-500/10 text-red-500 flex items-center justify-center"><WifiOff size={22} /></span>
+                            <div>
+                                <p className="font-semibold text-zinc-900 dark:text-white">Couldn’t connect to messages</p>
+                                <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Check your internet connection and try again.</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setRetryKey(k => k + 1)}
+                                className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition-colors"
+                            >
+                                <RefreshCw size={16} /> Try again
+                            </button>
+                        </div>
+                    )}
+
+                    {loading && connState !== 'failed' && (
+                        <div aria-busy="true" aria-label="Loading conversations">
+                            {Array.from({ length: 7 }).map((_, i) => (
+                                <div key={i} className="flex items-center gap-3 p-3 border-b border-black/5 dark:border-white/[0.06]">
+                                    <Skeleton className="w-12 h-12 shrink-0" style={{ borderRadius: 9999 }} />
+                                    <div className="flex-1 min-w-0 space-y-2">
+                                        <Skeleton className="h-3.5 rounded-full" style={{ width: `${45 + ((i * 17) % 35)}%` }} />
+                                        <Skeleton className="h-3 rounded-full" style={{ width: `${60 + ((i * 23) % 30)}%` }} />
+                                    </div>
+                                    <Skeleton className="h-3 w-8 rounded-full" />
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
+                    {conversations.length === 0 && !loading && connState !== 'failed' && (
                         <div className="p-5 text-center text-zinc-500 dark:text-zinc-400/80 text-sm">
                             No conversations yet. Discover products to start chatting!
                         </div>

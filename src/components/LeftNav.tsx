@@ -14,7 +14,8 @@ import { Badge, spring } from './ui/motion';
 
 /**
  * Desktop navigation rail. Collapsed to icons (72px) and expands on hover to
- * show labels, followed Kauchs, wallet and account.
+ * show labels, followed Kauchs, wallet and account. It stays collapsed at every
+ * screen size and expands over the page on hover, so content never shifts.
  */
 export default function LeftNav() {
     const { user } = useAuth();
@@ -49,15 +50,15 @@ export default function LeftNav() {
     ];
 
     const row = 'relative flex items-center gap-4 rounded-2xl h-12 px-3 transition-colors';
-    const label = 'whitespace-nowrap text-sm font-semibold opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 xl:opacity-100 xl:translate-x-0 transition-all duration-200';
+    const label = 'whitespace-nowrap text-sm font-semibold opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200';
 
     const meActive = ['/account', '/profile', '/orders', '/wallet', '/bookmarks', '/inventory'].some(p => isActive(pathname, p));
 
     return (
-        <aside className={`group hidden md:flex fixed top-0 left-0 h-screen w-[72px] hover:w-[244px] xl:w-[244px] z-[100] flex-col py-4 overflow-hidden bg-white/85 dark:bg-[#0b0a14]/90 backdrop-blur-xl border-r border-black/5 dark:border-white/10 transition-[width,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:shadow-legacy-modal xl:hover:shadow-none ${immersive ? 'dark' : ''}`}>
+        <aside className={`group hidden md:flex fixed top-0 left-0 h-screen w-[72px] hover:w-[244px] z-[100] flex-col py-4 overflow-hidden bg-white/85 dark:bg-[#0b0a14]/90 backdrop-blur-xl border-r border-black/5 dark:border-white/10 transition-[width,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:shadow-legacy-modal ${immersive ? 'dark' : ''}`}>
             <Link href="/" className="flex items-center h-12 px-4 mb-6 shrink-0" aria-label="Kauchy home">
-                <img src="/logo.png" alt="Kauchy" className="h-9 w-9 object-contain rounded-lg dark:bg-white dark:p-0.5 group-hover:hidden xl:hidden" />
-                <div className="hidden group-hover:flex xl:flex w-[144px] h-12 overflow-hidden items-center">
+                <img src="/logo.png" alt="Kauchy" className="h-9 w-9 object-contain rounded-lg dark:bg-white dark:p-0.5 group-hover:hidden" />
+                <div className="hidden group-hover:flex w-[144px] h-12 overflow-hidden items-center">
                     <img src="/lightmodelogo.png" alt="Kauchy" className="h-[140px] w-auto object-cover object-[30%_40%] max-w-none dark:hidden" />
                     <img src="/darkmodelogo.png" alt="Kauchy" className="h-[140px] w-auto object-cover object-[30%_40%] max-w-none hidden dark:block" />
                 </div>

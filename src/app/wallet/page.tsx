@@ -7,6 +7,7 @@ import { formatNairaFixed } from '@/utils/formatCurrency';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowDownLeft, ArrowUpRight, Lock, Plus, Receipt, ShoppingCart, X } from 'lucide-react';
 import { CountUp, EmptyState, FadeIn, Pressable, Stagger, StaggerItem } from '@/components/ui/motion';
+import WithdrawFlow, { Withdrawal, withdrawalStatusLabel } from '@/components/wallet/WithdrawFlow';
 
 interface Transaction {
     userId: number;
@@ -25,7 +26,7 @@ interface Toast {
 export default function WalletPage() {
     const { user, logout, loading } = useAuth();
 
-    const { walletBalance, refreshUserData } = useUserData();
+    const { walletBalance, refreshUserData, profile } = useUserData();
     const [balance, setBalance] = useState<number>(0);
 
     useEffect(() => {
@@ -40,9 +41,6 @@ export default function WalletPage() {
 
     // Form States
     const [addAmount, setAddAmount] = useState<string>('');
-    const [withdrawAmount, setWithdrawAmount] = useState<string>('');
-    const [bankAccount, setBankAccount] = useState('');
-    const [routingNumber, setRoutingNumber] = useState('');
 
     // Payment Modal States
     const [paymentModalOpen, setPaymentModalOpen] = useState(false);
@@ -121,9 +119,30 @@ export default function WalletPage() {
 
             if (historyResponse.ok) {
                 const historyData = await historyResponse.json();
-                // Map the backend structure to our local interface if needed
                 // Backend returns: { id, amount, status, transaction_type, reference, history_type, date, type, description }
-                setTransactions(historyData);
+                // Withdrawals live in their own endpoint; merge them in (vendors only; others get []).
+                let withdrawals: any[] = [];
+                try {
+                    const wRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/wallet/withdrawals/`, {
+                        headers: { "Authorization": `Bearer ${user.access}` }
+                    });
+                    if (wRes.ok) {
+                        withdrawals = ((await wRes.json()) as Withdrawal[])
+                            // A failed withdrawal was refunded, so it isn't money out.
+                            .filter(w => w.status !== 'FAILED')
+                            .map(w => ({
+                                id: `wd-${w.id}`,
+                                type: 'debit',
+                                amount: Number(w.amount),
+                                description: `Withdrawal to ${w.bank_name || 'bank'} ••${w.account_number.slice(-4)}`,
+                                date: w.created_at,
+                                status: withdrawalStatusLabel(w.status),
+                            }));
+                    }
+                } catch { /* history still shows without withdrawals */ }
+                const merged = [...(Array.isArray(historyData) ? historyData : []), ...withdrawals]
+                    .sort((x: any, y: any) => new Date(y.date || 0).getTime() - new Date(x.date || 0).getTime());
+                setTransactions(merged);
             } else {
                 console.error("Failed to load history from API");
                 // Fallback to local transactions (legacy)
@@ -264,46 +283,6 @@ export default function WalletPage() {
         setDrawerOverlayOpen(true);
     };
 
-    const handleWithdraw = () => {
-        const amount = parseFloat(withdrawAmount);
-        if (!amount || amount <= 0) {
-            showToast("Please enter a valid amount", 'error');
-            return;
-        }
-        if (!bankAccount || !routingNumber) {
-            showToast("Please fill in all bank details", 'error');
-            return;
-        }
-        if (balance < amount) {
-            showToast("Insufficient balance", 'error');
-            return;
-        }
-
-        // Record transaction locally (no backend withdrawal endpoint yet)
-        const newTrans: Transaction = {
-            userId: user.user?.id,
-            type: "debit",
-            amount: amount,
-            description: "Withdrew from wallet",
-            date: new Date().toISOString()
-        };
-
-        const stored = localStorage.getItem("transactions");
-        const allTrans = stored ? JSON.parse(stored) : [];
-        allTrans.push(newTrans);
-        localStorage.setItem("transactions", JSON.stringify(allTrans));
-
-        setBalance(prev => prev - amount);
-        showToast(`Successfully withdrew ${formatNairaFixed(amount)}`, 'success');
-
-        setIsWithdrawOpen(false);
-        setDrawerOverlayOpen(false);
-        setWithdrawAmount('');
-        setBankAccount('');
-        setRoutingNumber('');
-        loadWalletData();
-    };
-
     const closeDrawers = () => {
         setIsAddMoneyOpen(false);
         setIsWithdrawOpen(false);
@@ -335,7 +314,7 @@ export default function WalletPage() {
                     animate={{ y: 0 }}
                     exit={{ y: '100%' }}
                     transition={{ type: 'spring', stiffness: 320, damping: 34 }}
-                    className="fixed z-50 inset-x-0 bottom-0 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[420px] max-h-[90dvh] overflow-y-auto bg-white dark:bg-[#14121f] rounded-t-[1.75rem] sm:rounded-[1.75rem] shadow-legacy-modal"
+                    className="fixed z-[120] inset-x-0 bottom-0 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[420px] max-h-[90dvh] overflow-y-auto bg-white dark:bg-[#14121f] rounded-t-[1.75rem] sm:rounded-[1.75rem] shadow-legacy-modal"
                 >
                     <div className="sm:hidden mx-auto mt-2.5 w-10 h-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700" />
                     <div className="flex items-center justify-between px-6 pt-5">
@@ -441,7 +420,7 @@ export default function WalletPage() {
             {/* Overlay */}
             <AnimatePresence>
                 {drawerOverlayOpen && (
-                    <motion.div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closeDrawers} />
+                    <motion.div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[110]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closeDrawers} />
                 )}
             </AnimatePresence>
 
@@ -475,22 +454,13 @@ export default function WalletPage() {
                 open: isWithdrawOpen,
                 title: 'Withdraw',
                 children: (
-                    <div className="flex flex-col gap-4">
-                        <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-2">Amount (₦)</label>
-                            <input type="number" inputMode="numeric" placeholder="0" value={withdrawAmount} onChange={(e) => setWithdrawAmount(e.target.value)} className={field} />
-                            <button onClick={() => setWithdrawAmount(String(balance))} className="mt-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300">Use full balance ({formatNairaFixed(balance)})</button>
-                        </div>
-                        <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-2">Account number</label>
-                            <input type="text" inputMode="numeric" maxLength={10} placeholder="0123456789" value={bankAccount} onChange={(e) => setBankAccount(e.target.value.replace(/\D/g, ''))} className={field} />
-                        </div>
-                        <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-2">Bank</label>
-                            <input type="text" placeholder="GTBank, Access, Opay…" value={routingNumber} onChange={(e) => setRoutingNumber(e.target.value)} className={field} />
-                        </div>
-                        <Pressable onClick={handleWithdraw} className="mt-2 w-full py-3.5 rounded-full bg-blue-600 text-white font-bold shadow-glow">Withdraw funds</Pressable>
-                    </div>
+                    <WithdrawFlow
+                        access={user.access}
+                        role={profile?.role || user?.user?.role || ''}
+                        balance={balance}
+                        onClose={closeDrawers}
+                        onChanged={() => { refreshUserData(); loadWalletData(); }}
+                    />
                 ),
             })}
 

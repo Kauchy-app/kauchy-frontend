@@ -5,8 +5,9 @@ import { AuthWall } from '@/context/AuthGateContext';
 import { useUserData } from '@/context/UserDataContext';
 import { formatNairaFixed } from '@/utils/formatCurrency';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowDownLeft, ArrowUpRight, Landmark, Lock, Plus, Receipt, ShoppingCart, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Lock, Plus, Receipt, ShoppingCart, X } from 'lucide-react';
 import { CountUp, EmptyState, FadeIn, Pressable, Stagger, StaggerItem } from '@/components/ui/motion';
+import WithdrawFlow, { Withdrawal, withdrawalStatusLabel } from '@/components/wallet/WithdrawFlow';
 
 interface Transaction {
     userId: number;
@@ -25,7 +26,7 @@ interface Toast {
 export default function WalletPage() {
     const { user, logout, loading } = useAuth();
 
-    const { walletBalance, refreshUserData } = useUserData();
+    const { walletBalance, refreshUserData, profile } = useUserData();
     const [balance, setBalance] = useState<number>(0);
 
     useEffect(() => {
@@ -118,9 +119,30 @@ export default function WalletPage() {
 
             if (historyResponse.ok) {
                 const historyData = await historyResponse.json();
-                // Map the backend structure to our local interface if needed
                 // Backend returns: { id, amount, status, transaction_type, reference, history_type, date, type, description }
-                setTransactions(historyData);
+                // Withdrawals live in their own endpoint; merge them in (vendors only; others get []).
+                let withdrawals: any[] = [];
+                try {
+                    const wRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/wallet/withdrawals/`, {
+                        headers: { "Authorization": `Bearer ${user.access}` }
+                    });
+                    if (wRes.ok) {
+                        withdrawals = ((await wRes.json()) as Withdrawal[])
+                            // A failed withdrawal was refunded, so it isn't money out.
+                            .filter(w => w.status !== 'FAILED')
+                            .map(w => ({
+                                id: `wd-${w.id}`,
+                                type: 'debit',
+                                amount: Number(w.amount),
+                                description: `Withdrawal to ${w.bank_name || 'bank'} ••${w.account_number.slice(-4)}`,
+                                date: w.created_at,
+                                status: withdrawalStatusLabel(w.status),
+                            }));
+                    }
+                } catch { /* history still shows without withdrawals */ }
+                const merged = [...(Array.isArray(historyData) ? historyData : []), ...withdrawals]
+                    .sort((x: any, y: any) => new Date(y.date || 0).getTime() - new Date(x.date || 0).getTime());
+                setTransactions(merged);
             } else {
                 console.error("Failed to load history from API");
                 // Fallback to local transactions (legacy)
@@ -351,7 +373,6 @@ export default function WalletPage() {
                     </Pressable>
                     <Pressable onClick={() => { setIsWithdrawOpen(true); setDrawerOverlayOpen(true); }} className="h-12 rounded-full bg-white/15 backdrop-blur font-bold flex items-center justify-center gap-2 border border-white/20">
                         <ArrowUpRight size={18} /> Withdraw
-                        <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-amber-300 text-[#14112b] text-[10px] font-extrabold uppercase tracking-wide">Soon</span>
                     </Pressable>
                 </div>
             </motion.div>
@@ -433,12 +454,13 @@ export default function WalletPage() {
                 open: isWithdrawOpen,
                 title: 'Withdraw',
                 children: (
-                    <div className="flex flex-col items-center text-center pt-2 pb-1">
-                        <span className="w-16 h-16 rounded-2xl bg-amber-300 text-[#14112b] flex items-center justify-center mb-4"><Landmark size={28} /></span>
-                        <h3 className="text-xl font-extrabold">Bank withdrawals are coming soon</h3>
-                        <p className="text-sm text-zinc-500 mt-2 max-w-xs">We’re finishing secure payouts to your bank account. Your balance of <span className="font-semibold text-zinc-800 dark:text-zinc-200">{formatNairaFixed(balance)}</span> is safe, and you can keep spending it on Kauchy.</p>
-                        <Pressable onClick={() => { setIsWithdrawOpen(false); setDrawerOverlayOpen(false); }} className="mt-6 w-full py-3.5 rounded-full bg-blue-600 text-white font-bold shadow-glow">Got it</Pressable>
-                    </div>
+                    <WithdrawFlow
+                        access={user.access}
+                        role={profile?.role || user?.user?.role || ''}
+                        balance={balance}
+                        onClose={closeDrawers}
+                        onChanged={() => { refreshUserData(); loadWalletData(); }}
+                    />
                 ),
             })}
 

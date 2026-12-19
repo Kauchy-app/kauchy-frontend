@@ -1,5 +1,6 @@
 "use client";
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { disablePush } from '@/lib/push';
 
 type UserData = any;
 
@@ -39,8 +40,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const logout = () => {
         if (typeof window !== 'undefined') {
+            const access = user?.access;
             localStorage.removeItem('userData');
-            window.location.href = '/signup';
+            // Stop pushes for this account on this device; don't hold up sign-out for more than ~1.5s.
+            Promise.race([
+                disablePush(access).catch(() => undefined),
+                new Promise(resolve => setTimeout(resolve, 1500)),
+            ]).finally(() => { window.location.href = '/signup'; });
         }
         setUser(null);
     };

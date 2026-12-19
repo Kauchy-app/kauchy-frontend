@@ -12,6 +12,16 @@ import { useTheme } from 'next-themes';
 import { Moon, Sun, Camera, Pencil, Mail, Phone, GraduationCap, User as UserIcon } from 'lucide-react';
 
 
+/** Pull a readable message out of a DRF error response (which may not be JSON). */
+async function readError(res: Response, fallback: string): Promise<string> {
+    try {
+        const data = await res.json();
+        return data?.error || data?.detail || fallback;
+    } catch {
+        return `${fallback} (${res.status})`;
+    }
+}
+
 export default function ProfilePage() {
     const { user, loading: authLoading } = useAuth();
     const { showToast } = useToast();
@@ -55,7 +65,7 @@ export default function ProfilePage() {
     const handleSave = async () => {
         setLoading(true);
         try {
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/account/user/update/`, {
+            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/user/update/`, {
                 method: 'PATCH',
                 headers: {
                     "Content-Type": "application/json",
@@ -71,8 +81,7 @@ export default function ProfilePage() {
                 refreshUserData();
                 showToast("Profile updated successfully!", "success");
             } else {
-                const error = await res.json();
-                showToast(error.detail || "Update failed", "error");
+                showToast(await readError(res, "Update failed"), "error");
             }
         } catch (e) {
             console.error(e);
@@ -104,7 +113,7 @@ export default function ProfilePage() {
         setLoading(true);
 
         try {
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/account/user/update/`, {
+            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/user/update/`, {
                 method: 'PATCH',
                 headers: { Authorization: `Bearer ${user.access}` },
                 body: formData
@@ -115,8 +124,7 @@ export default function ProfilePage() {
                 refreshUserData();
                 showToast("Profile picture updated successfully!", "success");
             } else {
-                const error = await res.json();
-                showToast(error.detail || "Photo upload failed", "error");
+                showToast(await readError(res, "Photo upload failed"), "error");
             }
         } catch (e) {
             showToast("Photo upload failed", "error");

@@ -118,7 +118,6 @@ export default function CompleteProfileGate() {
                         <UniversitySearch
                             value={institute}
                             onChange={setInstitute}
-                            required
                             variant="default" 
                         />
                     </div>

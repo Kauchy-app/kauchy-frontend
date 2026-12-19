@@ -56,6 +56,15 @@ export const metadata: Metadata = {
   alternates: {
     canonical: 'https://kauchy.com',
   },
+  manifest: '/manifest.webmanifest',
+  icons: {
+    apple: '/icon-192.png',
+  },
+  appleWebApp: {
+    capable: true,
+    title: 'Kauchy',
+    statusBarStyle: 'default',
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -8,6 +8,7 @@ import { Bell, X, Trash2, Package, MessageCircle, CheckCheck } from 'lucide-reac
 import { AnimatePresence, motion } from 'framer-motion';
 import { AuthWall } from '@/context/AuthGateContext';
 import { EmptyState } from '@/components/ui/motion';
+import PushSettingsCard from '@/components/PushSettingsCard';
 
 export default function NotificationsPage() {
     const { user, loading } = useAuth();
@@ -52,6 +53,8 @@ export default function NotificationsPage() {
                     )}
                 </div>
             </div>
+
+            <PushSettingsCard />
 
             {notifications.length === 0 ? (
                 <div className="rounded-[1.5rem] bg-white dark:bg-white/[0.04] border border-black/5 dark:border-white/10">

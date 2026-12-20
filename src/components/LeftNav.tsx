@@ -57,7 +57,10 @@ export default function LeftNav() {
     return (
         <aside className={`group hidden md:flex fixed top-0 left-0 h-screen w-[72px] hover:w-[244px] z-[100] flex-col py-4 overflow-hidden bg-white/85 dark:bg-[#0b0a14]/90 backdrop-blur-xl border-r border-black/5 dark:border-white/10 transition-[width,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:shadow-legacy-modal ${immersive ? 'dark' : ''}`}>
             <Link href="/" className="flex items-center h-12 px-4 mb-6 shrink-0" aria-label="Kauchy home">
-                <img src="/logo.png" alt="Kauchy" className="h-9 w-9 object-contain rounded-lg dark:bg-white dark:p-0.5 group-hover:hidden" />
+                <span className="flex group-hover:hidden">
+                    <img src="/logo.png" alt="Kauchy" className="h-9 w-9 object-contain dark:hidden" />
+                    <img src="/logo-dark.png" alt="Kauchy" className="h-9 w-9 object-contain hidden dark:block" />
+                </span>
                 <div className="hidden group-hover:flex w-[144px] h-12 overflow-hidden items-center">
                     <img src="/lightmodelogo.png" alt="Kauchy" className="h-[140px] w-auto object-cover object-[30%_40%] max-w-none dark:hidden" />
                     <img src="/darkmodelogo.png" alt="Kauchy" className="h-[140px] w-auto object-cover object-[30%_40%] max-w-none hidden dark:block" />

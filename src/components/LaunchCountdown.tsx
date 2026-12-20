@@ -2,9 +2,9 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Rocket } from 'lucide-react';
+import { CalendarClock, Rocket } from 'lucide-react';
 
-import { LAUNCH_AT } from '@/lib/launch';
+import { LAUNCH_AT, LAUNCH_LABEL, launchTime } from '@/lib/launch';
 export { LAUNCH_AT };
 
 function remaining(target: number) {
@@ -38,15 +38,27 @@ function Unit({ value, label }: { value: number; label: string }) {
 }
 
 export default function LaunchCountdown() {
-    const target = new Date(LAUNCH_AT).getTime();
+    const target = launchTime();
     const [t, setT] = useState<ReturnType<typeof remaining> | null>(null);
 
     useEffect(() => {
-        if (Number.isNaN(target)) return;
+        if (target === null) return;
         setT(remaining(target));
         const id = setInterval(() => setT(remaining(target)), 1000);
         return () => clearInterval(id);
     }, [target]);
+
+    // No launch date yet: say so instead of counting down.
+    if (target === null) {
+        return (
+            <div className="flex flex-col items-center gap-2">
+                <p className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-white font-semibold">
+                    <CalendarClock size={18} className="text-amber-300" /> {LAUNCH_LABEL}
+                </p>
+                <p className="text-sm text-zinc-400">Exact date coming soon. Join the waitlist and we’ll tell you first.</p>
+            </div>
+        );
+    }
 
     // Render nothing on the server / first paint to avoid a hydration mismatch.
     if (!t) return <div className="h-[104px] sm:h-[128px]" aria-hidden />;

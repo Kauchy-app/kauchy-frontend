@@ -19,6 +19,7 @@ import type { Swiper as SwiperType } from 'swiper';
 import 'swiper/css';
 import 'swiper/css/virtual';
 import PriceTag from '@/components/PriceTag';
+import { FeedImage, FeedVideo } from '@/components/FeedMedia';
 
 // Files that should never surface on the feed (audio-only uploads occasionally
 // land in the `video` field). The feed is pictures + videos only.
@@ -412,29 +413,13 @@ function ContentFeedView({ content, isActive }: { content: any, isActive: boolea
 
     if (isPicture) {
         return (
-            <div className="w-full h-full relative flex items-center justify-center bg-zinc-900 overflow-hidden">
-                <Image
-                    src={content.pictures}
-                    alt={content.caption || 'content'}
-                    fill
-                    sizes="100vw"
-                    priority
-                    className="object-cover sm:object-contain"
-                />
-            </div>
+            <FeedImage src={content.pictures} alt={content.caption || 'content'} priority />
         );
     }
 
     return (
         <div className="w-full h-full relative" onClick={togglePlay}>
-            <video
-                ref={videoRef}
-                src={content.video}
-                className="w-full h-full object-cover"
-                loop
-                playsInline
-                muted={false}
-            />
+            <FeedVideo ref={videoRef} src={content.video} />
             
             {/* Play/Pause indicator overlay */}
             {!isPlaying && (

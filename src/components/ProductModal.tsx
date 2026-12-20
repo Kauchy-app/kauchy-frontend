@@ -7,6 +7,8 @@ import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import { useAuthGate } from '../context/AuthGateContext';
 import { formatNaira } from '@/utils/formatCurrency';
+import PriceTag from '@/components/PriceTag';
+import { getPricing } from '@/lib/price';
 
 interface Product {
     _id?: string;
@@ -334,7 +336,7 @@ export default function ProductModal({ product, onClose, addToCart }: ProductMod
                         <h1 className="text-3xl text-zinc-900 dark:text-white leading-tight font-bold">{product.product_name}</h1>
 
                         <div className="text-2xl font-extrabold text-blue-700 dark:text-amber-300">
-                            <span>{formatNaira(product.price)}</span>
+                            <span><PriceTag item={product} /></span>
                         </div>
 
                         <div className="flex items-center gap-2">
@@ -517,7 +519,7 @@ export default function ProductModal({ product, onClose, addToCart }: ProductMod
                                         productUrl.searchParams.set("productId", prodId.toString());
                                     }
                                     let text = `Hi, I'm interested in: ${product.product_name}`;
-                                    if (product.price) text += `\nPrice: ${formatNaira(product.price)}`;
+                                    if (product.price) text += `\nPrice: ${formatNaira(getPricing(product).now)}`;
                                     text += `\nLink: ${productUrl.toString()}`;
                                     
                                     if (product.vendor_id) {

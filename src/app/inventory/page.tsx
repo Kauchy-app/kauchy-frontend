@@ -13,6 +13,16 @@ import Image from 'next/image';
 import { formatNaira } from '@/utils/formatCurrency';
 import { useFestive } from '@/components/festive/useFestive';
 import { FESTIVE_CATEGORY } from '@/lib/season';
+import PriceTag from '@/components/PriceTag';
+
+/** Returns an error message if the sale price isn't valid for this price, else null. */
+function saleError(price: FormDataEntryValue | null, sale: FormDataEntryValue | null): string | null {
+    if (sale === null || String(sale).trim() === '') return null;
+    const p = Number(price), sp = Number(sale);
+    if (!(sp > 0)) return 'Sale price must be more than ₦0.';
+    if (sp >= p) return 'Sale price must be lower than the price.';
+    return null;
+}
 
 export default function InventoryPage() {
     const { user, loading: authLoading } = useAuth();
@@ -171,8 +181,11 @@ export default function InventoryPage() {
             return;
         }
 
-        setIsSubmitting(true);
         const formData = new FormData(e.currentTarget);
+        const saleMsg = saleError(formData.get('price'), formData.get('sale_price'));
+        if (saleMsg) { showToast(saleMsg, "error"); return; }
+        if (!String(formData.get('sale_price') ?? '').trim()) formData.delete('sale_price');
+        setIsSubmitting(true);
         if (!formData.get('quantity')) {
             formData.set('quantity', '999'); // default to 999 (infinite) for food/services
         }
@@ -214,6 +227,8 @@ export default function InventoryPage() {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
         const data: any = Object.fromEntries(fd.entries());
+        const saleMsg = saleError(fd.get('price'), fd.get('sale_price'));
+        if (saleMsg) { showToast(saleMsg, "error"); return; }
         setIsSubmitting(true);
         try {
             const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/products/${editingProduct.id}`, {
@@ -226,6 +241,8 @@ export default function InventoryPage() {
                     product_name: data.product_name,
                     description: data.description,
                     price: parseFloat(data.price),
+                    // null removes the sale.
+                    sale_price: String(data.sale_price ?? '').trim() ? parseFloat(data.sale_price) : null,
                     quantity: data.quantity ? parseInt(data.quantity) : 999,
                     category: data.category,
                     specs: editSpecs.reduce((acc: Record<string, string>, s) => {
@@ -307,7 +324,7 @@ export default function InventoryPage() {
                                     <div className="p-3.5">
                                         <p className="font-semibold text-zinc-900 dark:text-white truncate">{p.product_name}</p>
                                         <div className="flex items-center justify-between mt-1">
-                                            <span className="text-blue-700 dark:text-amber-300 font-extrabold">{formatNaira(p.price)}</span>
+                                            <span className="text-blue-700 dark:text-amber-300 font-extrabold"><PriceTag item={p} /></span>
                                             <span className="flex items-center gap-1 text-xs text-zinc-500"><Eye size={13} /> {p.view_count || 0}</span>
                                         </div>
                                         <div className="flex gap-2 mt-3">
@@ -386,6 +403,11 @@ export default function InventoryPage() {
                                         <label className="block text-sm font-semibold mb-1.5 text-zinc-900 dark:text-white">Quantity <span className="font-normal text-zinc-400">(optional)</span></label>
                                         <input name="quantity" type="number" placeholder="Leave blank if infinite" min="1" className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-blue-600 transition-colors text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500"/>
                                     </div>
+                                </div>
+                                <div className="mb-4">
+                                    <label className="block text-sm font-semibold mb-1.5 text-zinc-900 dark:text-white">Sale price (₦) <span className="font-normal text-zinc-400">(optional)</span></label>
+                                    <input name="sale_price" type="number" placeholder="Leave blank for no discount" step="0.01" min="0" className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-blue-600 transition-colors text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500"/>
+                                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Must be lower than the price. Buyers see the old price crossed out.</p>
                                 </div>
                                 <div className="mb-4">
                                     <label className="block text-sm font-semibold mb-1.5 text-zinc-900 dark:text-white">Category *</label>
@@ -504,6 +526,11 @@ export default function InventoryPage() {
                                         <label className="block text-sm font-semibold mb-1.5 text-zinc-900 dark:text-white">Quantity <span className="font-normal text-zinc-400">(optional)</span></label>
                                         <input name="quantity" type="number" defaultValue={editingProduct.quantity} placeholder="Leave blank if infinite" min="1" className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-blue-600 transition-colors text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500"/>
                                     </div>
+                                </div>
+                                <div className="mb-4">
+                                    <label className="block text-sm font-semibold mb-1.5 text-zinc-900 dark:text-white">Sale price (₦) <span className="font-normal text-zinc-400">(optional)</span></label>
+                                    <input name="sale_price" type="number" defaultValue={editingProduct.sale_price ?? ''} placeholder="Leave blank for no discount" step="0.01" min="0" className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:border-blue-600 transition-colors text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 dark:placeholder-zinc-500"/>
+                                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Must be lower than the price. Buyers see the old price crossed out.</p>
                                 </div>
                                 <div className="mb-4">
                                     <label className="block text-sm font-semibold mb-1.5 text-zinc-900 dark:text-white">Category</label>

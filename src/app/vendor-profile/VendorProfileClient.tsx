@@ -8,6 +8,7 @@ import { formatNaira } from '@/utils/formatCurrency';
 import { Grid, List, QrCode, Store } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
 import { EmptyState, Skeleton } from '@/components/ui/motion';
+import PriceTag from '@/components/PriceTag';
 
 function VendorProfileContent() {
     const searchParams = useSearchParams();
@@ -278,7 +279,7 @@ function VendorProfileContent() {
                                         </div>
                                         <div className="p-4">
                                             <div className="text-sm font-semibold text-zinc-900 dark:text-white mb-1.5 line-clamp-1">{p.product_name}</div>
-                                            <div className="text-base font-extrabold text-blue-700 dark:text-amber-300">{formatNaira(p.price)}</div>
+                                            <div className="text-base font-extrabold text-blue-700 dark:text-amber-300"><PriceTag item={p} /></div>
                                         </div>
                                     </div>
                                 )) : (
@@ -298,7 +299,7 @@ function VendorProfileContent() {
                                         <div className="flex flex-col flex-grow min-w-0 justify-center">
                                             <div className="flex justify-between items-start gap-2 mb-1">
                                                 <h3 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-white line-clamp-2">{p.product_name}</h3>
-                                                <span className="text-base sm:text-lg font-bold text-amber-500 whitespace-nowrap">{formatNaira(p.price)}</span>
+                                                <span className="text-base sm:text-lg font-bold text-amber-500 whitespace-nowrap"><PriceTag item={p} /></span>
                                             </div>
                                             <p className="text-sm text-zinc-500 dark:text-zinc-400 line-clamp-2 mt-1 hidden sm:block">
                                                 {p.description || "No description provided."}

@@ -23,6 +23,9 @@ interface CartItem {
     product_name: string;
     product_image: string[] | null;
     product_price: number;
+    // Sent by the backend once sale prices are live; product_price is then the sale price.
+    product_original_price?: number;
+    product_on_sale?: boolean;
     vendor_name: string;
 }
 
@@ -364,7 +367,12 @@ export default function CartPage(): JSX.Element {
                                                     </button>
                                                     <div className="flex-1 min-w-0 flex flex-col">
                                                         <button onClick={() => handleProductClick(item.product)} className="text-left text-[15px] font-semibold text-zinc-900 dark:text-white line-clamp-2 hover:text-blue-700 dark:hover:text-blue-300">{name}</button>
-                                                        <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">{formatNairaFixed(price)} each</p>
+                                                        <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
+                                                            {formatNairaFixed(price)} each
+                                                            {item.product_on_sale && Number(item.product_original_price) > price && (
+                                                                <s className="ml-1.5 text-xs opacity-70">{formatNairaFixed(Number(item.product_original_price))}</s>
+                                                            )}
+                                                        </p>
                                                         <div className="mt-auto pt-3 flex items-center justify-between gap-3">
                                                             <div className="flex items-center h-9 rounded-full bg-zinc-100 dark:bg-white/5 p-1">
                                                                 <button className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-white dark:hover:bg-white/10" onClick={() => updateQuantity(item.id, -1)} aria-label="Decrease quantity">

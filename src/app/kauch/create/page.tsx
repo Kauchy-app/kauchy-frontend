@@ -6,6 +6,7 @@ import { AuthWall } from '@/context/AuthGateContext';
 import { Image as ImageIcon, Video, Plus, ArrowLeft, X } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
 import Image from 'next/image';
+import Link from 'next/link';
 import { formatNaira } from '@/utils/formatCurrency';
 
 interface Kauch {
@@ -224,6 +225,7 @@ export default function CreateKauchContent() {
             <ArrowLeft size={20} className="text-zinc-900 dark:text-white" />
           </button>
           <h1 className="text-2xl font-extrabold text-zinc-900 dark:text-white">Vendor Kauch Studio</h1>
+          <Link href="/inventory" className="ml-auto h-10 px-4 rounded-full bg-white dark:bg-white/5 border border-black/5 dark:border-white/10 text-sm font-bold text-zinc-800 dark:text-white flex items-center gap-2 hover:border-blue-500 shrink-0">Inventory</Link>
         </div>
 
         {/* Tabs */}
@@ -358,7 +360,7 @@ export default function CreateKauchContent() {
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[300px] overflow-y-auto p-1 scrollbar-thin scrollbar-thumb-zinc-300 dark:scrollbar-thumb-zinc-700">
                   {myProducts.length === 0 && (
-                    <p className="text-sm text-zinc-500 col-span-full">You have no products to tag yet.</p>
+                    <p className="text-sm text-zinc-500 col-span-full">You have no products to tag yet. <Link href="/inventory" className="font-semibold text-blue-600 dark:text-blue-400 hover:underline">Add one in Inventory</Link></p>
                   )}
                   {myProducts.map(product => (
                     <div

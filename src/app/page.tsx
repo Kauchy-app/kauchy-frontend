@@ -19,6 +19,7 @@ import type { Swiper as SwiperType } from 'swiper';
 // Import Swiper styles
 import 'swiper/css';
 import 'swiper/css/virtual';
+import PriceTag from '@/components/PriceTag';
 
 // Module-level cache of the home feed so returning to this page (e.g. after opening
 // a product) restores instantly instead of refetching + resetting scroll. Cleared
@@ -591,7 +592,7 @@ function FeedContent() {
                                                         />
                                                         <div className="min-w-0 flex-1 pr-1">
                                                             <p className="text-[11px] font-semibold text-zinc-100 line-clamp-1 group-hover:text-white transition-colors">{product.product_name}</p>
-                                                            <p className="text-sm font-extrabold text-amber-300">{formatNaira(product.price)}</p>
+                                                            <p className="text-sm font-extrabold text-amber-300"><PriceTag item={product} /></p>
                                                         </div>
                                                     </button>
                                                 ))}
@@ -682,7 +683,7 @@ function FeedContent() {
                                 />
                                 <div className="min-w-0 flex-1">
                                     <p className="text-sm font-semibold text-zinc-100 line-clamp-2 group-hover:text-white transition-colors">{product.product_name}</p>
-                                    <p className="text-base font-extrabold text-amber-300 mt-0.5">{formatNaira(product.price)}</p>
+                                    <p className="text-base font-extrabold text-amber-300 mt-0.5"><PriceTag item={product} /></p>
                                 </div>
                             </button>
                         ))}

@@ -18,6 +18,7 @@ import type { Swiper as SwiperType } from 'swiper';
 // Import Swiper styles
 import 'swiper/css';
 import 'swiper/css/virtual';
+import PriceTag from '@/components/PriceTag';
 
 // Files that should never surface on the feed (audio-only uploads occasionally
 // land in the `video` field). The feed is pictures + videos only.
@@ -272,7 +273,7 @@ function FeedContent() {
                                 </p>
                                 {feedObj.type === 'product' && (
                                     <div className="mt-2.5 inline-block bg-black/50 backdrop-blur-sm px-3 py-1 rounded-lg border border-white/10 self-start">
-                                        <p className="text-lg font-bold text-amber-400">{formatNaira(feedObj.item.price)}</p>
+                                        <p className="text-lg font-bold text-amber-400"><PriceTag item={feedObj.item} /></p>
                                     </div>
                                 )}
                             </div>

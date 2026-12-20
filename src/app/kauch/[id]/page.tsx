@@ -11,6 +11,7 @@ import 'swiper/css';
 import 'swiper/css/pagination';
 import Image from 'next/image';
 import { formatNaira } from '@/utils/formatCurrency';
+import PriceTag from '@/components/PriceTag';
 
 interface Comment {
   id: number;
@@ -738,7 +739,7 @@ export default function KauchProfile() {
                         </div>
                         <div className="p-2.5">
                           <p className="text-xs font-medium text-zinc-900 dark:text-white truncate" title={product.product_name}>{product.product_name}</p>
-                          <p className="text-sm font-bold text-blue-600 mt-0.5">{formatNaira(product.price)}</p>
+                          <p className="text-sm font-bold text-blue-600 mt-0.5"><PriceTag item={product} /></p>
                         </div>
                       </div>
                     ))}

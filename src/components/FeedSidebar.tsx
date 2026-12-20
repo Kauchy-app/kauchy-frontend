@@ -8,6 +8,7 @@ import { useAuthGate } from '../context/AuthGateContext';
 import { Heart, MessageCircle, Send, X, Share2, ShoppingCart, Info, Store, Zap } from 'lucide-react';
 import Image from 'next/image';
 import { formatNaira } from '@/utils/formatCurrency';
+import PriceTag from '@/components/PriceTag';
 
 interface FeedSidebarProps {
     isOpen: boolean;
@@ -502,7 +503,7 @@ export default function FeedSidebar({ isOpen, onClose, type, item, addToCart, co
                     <>
                         <div>
                             <h1 className="text-2xl sm:text-2xl font-bold text-zinc-900 dark:text-white leading-tight mb-2">{item.product_name}</h1>
-                            <div className="text-2xl sm:text-xl font-bold text-amber-500">{formatNaira(item.price)}</div>
+                            <div className="text-2xl sm:text-xl font-bold text-amber-500"><PriceTag item={item} /></div>
                         </div>
 
                         <div className="flex flex-col gap-2">

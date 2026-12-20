@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { MapPin } from 'lucide-react';
 import { formatNaira } from '@/utils/formatCurrency';
+import PriceTag from '@/components/PriceTag';
 
 interface Product {
     _id?: string;
@@ -41,7 +42,7 @@ export default function ProductCard({ product, onClick }: ProductCardProps) {
                     className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]"
                 />
                 <span className="absolute left-2.5 bottom-2.5 px-2.5 py-1 rounded-full bg-white/90 dark:bg-black/70 backdrop-blur text-[13px] font-extrabold text-blue-700 dark:text-amber-300 shadow-sm">
-                    {formatNaira(product.price)}
+                    <PriceTag item={product} />
                 </span>
             </div>
             <div className="p-3.5">

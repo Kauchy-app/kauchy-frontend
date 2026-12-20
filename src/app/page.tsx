@@ -20,6 +20,7 @@ import type { Swiper as SwiperType } from 'swiper';
 import 'swiper/css';
 import 'swiper/css/virtual';
 import PriceTag from '@/components/PriceTag';
+import { FeedImage, FeedVideo, CarouselImage } from '@/components/FeedMedia';
 
 // Module-level cache of the home feed so returning to this page (e.g. after opening
 // a product) restores instantly instead of refetching + resetting scroll. Cleared
@@ -792,22 +793,10 @@ function ContentFeedView({ content, isActive }: { content: any, isActive: boolea
             );
         }
 
-        // Single image. On mobile it fills the screen (object-cover). On desktop it
-        // sizes to its natural aspect (capped), so the wrapper hugs it with no blank
-        // space — wide images render wide, tall images render tall.
+        // Single image. Always shown whole (never cropped). On desktop it sizes to
+        // its natural aspect (capped), so the frame hugs it.
         if (images.length === 1) {
-            return (
-                <div className="w-full h-full relative md:w-auto md:h-auto">
-                    <Image
-                        src={images[0]}
-                        alt={content.caption || 'Post'}
-                        fill
-                        sizes="100vw"
-                        priority
-                        className="object-contain md:w-auto md:h-auto md:max-h-[92vh] md:max-w-[88vw] md:rounded-2xl md:shadow-xl"
-                    />
-                </div>
-            );
+            return <FeedImage src={images[0]} alt={content.caption || 'Post'} priority />;
         }
 
         // Multiple images: a horizontal swiper nested inside the vertical feed.
@@ -816,14 +805,7 @@ function ContentFeedView({ content, isActive }: { content: any, isActive: boolea
 
     return (
         <div className="w-full h-full relative md:w-auto md:h-auto" onClick={togglePlay}>
-            <video
-                ref={videoRef}
-                src={mediaSrc}
-                className="w-full h-full object-cover md:w-auto md:h-auto md:max-h-[92vh] md:max-w-[88vw] md:object-contain md:rounded-2xl md:shadow-xl"
-                loop
-                playsInline
-                muted={false}
-            />
+            <FeedVideo ref={videoRef} src={mediaSrc} />
 
             {/* Play/Pause indicator overlay */}
             {!isPlaying && (
@@ -862,7 +844,7 @@ function ImageCarousel({ images, caption }: { images: string[]; caption?: string
                 {images.map((src, i) => (
                     <SwiperSlide key={`${src}-${i}`}>
                         <div className="relative w-full h-full">
-                            <Image src={src} alt={caption || `Image ${i + 1}`} fill sizes="100vw" className="object-contain" />
+                            <CarouselImage src={src} alt={caption || `Image ${i + 1}`} />
                         </div>
                     </SwiperSlide>
                 ))}

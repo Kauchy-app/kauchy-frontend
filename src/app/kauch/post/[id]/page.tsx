@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
+import { mediaImageUrl } from '@/lib/media';
 
 const API = process.env.NEXT_PUBLIC_API_URL;
 
@@ -99,7 +100,7 @@ export default async function SharedPostPage({ params }: { params: { id: string 
         {/* Media */}
         <div className="rounded-2xl overflow-hidden bg-zinc-100 dark:bg-zinc-900 mb-4">
           {post.media_type === 'video' && images[0] ? (
-            <video src={images[0]} className="w-full aspect-square object-cover" controls playsInline />
+            <video src={images[0]} className="w-full max-h-[80vh] bg-black object-contain" controls playsInline />
           ) : images.length > 0 ? (
             // CSS scroll-snap strip — multiple images swipe horizontally with no JS,
             // which keeps this page a pure server component.
@@ -109,13 +110,11 @@ export default async function SharedPostPage({ params }: { params: { id: string 
                   key={`${src}-${i}`}
                   className="relative w-full shrink-0 snap-center aspect-square overflow-hidden"
                 >
-                  <Image
-                    src={src}
-                    alt={`Image ${i + 1}`}
-                    fill
-                    sizes="100vw"
-                    className="object-cover"
-                  />
+                  {/* Whole image, never cropped; blurred copy fills the square. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={mediaImageUrl(src, 96)} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-50" />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={mediaImageUrl(src, 1440)} alt={`Image ${i + 1}`} loading={i === 0 ? 'eager' : 'lazy'} className="relative w-full h-full object-contain" />
                 </div>
               ))}
             </div>
